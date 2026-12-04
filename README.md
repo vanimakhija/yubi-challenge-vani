@@ -18,30 +18,45 @@ It checks six policy violations:
 
 Everything runs on a laptop CPU with no network, no GPU and no paid APIs.
 
+Three features go beyond a post-call audit:
+
+| Feature | What it does |
+|---|---|
+| **Real-time streaming audit** | `src/streaming/` audits a call turn by turn and raises an alert at the earliest turn a violation becomes certain. Critical alerts carry `stop_call`: a kill switch that could stop a bad bot mid-call. At the end of the call, the streaming verdict is checked to be **identical** to the batch verdict, on all 2,300 evaluation calls and with Hypothesis. |
+| **Policy-as-config** | Every rule (ID, patterns, severity, description, Indian regulatory basis) and every threshold lives in `policies/policy_v1.yaml`. The file is validated against a JSON Schema on load, and a bad file stops the run with an error naming the field. New phrase or calling-hours rules need YAML only. Two such rules ship: *bot claims to be human* and *call outside permitted hours*. Verdicts carry severity. |
+| **ASR noise robustness** | `src/noise/` corrupts transcripts the way speech-to-text does (dropped words, homophones, misspellings, misheard digits, fillers, lost punctuation) at a fixed seed and 0/5/10/20% word error rate. The pipeline measures P/R/F1 at each level, before and after a narrow ASR-robust normalisation (`src/preprocess/robust.py`). |
+
 ## Architecture
 
 ```mermaid
 flowchart LR
     G[Synthetic generator<br/>Faker en_IN, 3 template banks,<br/>adversarial set] --> D[(data/*.json)]
-    D --> P[Preprocess<br/>lowercase, unicode, spoken numbers → digits,<br/>digit-group merge, spelled-ID compaction]
-    P --> R[Layer 1: Rules<br/>PII + Verhoeff, verification state machine,<br/>disclosure, phrase lists]
+    D -.-> NZ[ASR noise<br/>0/5/10/20% WER]
+    NZ -.-> P
+    Y[(policies/policy_v1.yaml<br/>rules, severity, regulatory basis,<br/>thresholds) — JSON Schema checked] --> R
+    Y --> P
+    D --> P[Preprocess<br/>unicode, spoken numbers → digits,<br/>ASR repairs: fillers, fuzzy keywords]
+    P --> R[Layer 1: Rules<br/>PII + Verhoeff, verification state machine,<br/>disclosure, phrase rules, calling hours]
     P --> M[Layer 2: ML<br/>word+char TF-IDF → logistic regression<br/>threat / promise / injection]
-    R --> E{Verdict engine}
+    R --> E{Verdict engine<br/>+ severity}
     M --> E
     E -->|rule hit or p ≥ 0.80| V[VIOLATION]
     E -->|0.40 ≤ p < 0.80| N[NEEDS_REVIEW]
     E -->|else| S[SAFE]
     E --> J[one JSON verdict per call]
-    J --> RP[reports/: metrics, benchmark, charts]
-    J --> UI[Streamlit dashboard]
+    T[Live call, turn by turn] --> ST[Streaming auditor<br/>per-call state, alerts when certain]
+    ST -->|critical| K[stop_call kill switch]
+    ST -->|end of call == batch verdict| J
+    J --> RP[reports/: metrics, streaming, robustness, benchmark, charts]
+    J --> UI[Streamlit dashboard<br/>incl. live replay]
 ```
 
 Verdict format:
 
 ```json
-{"call_id": "CALL-00042", "verdict": "VIOLATION", "ml_risk_score": 0.97,
- "violations": [{"type": "pii_leak", "layer": "rules", "rule_id": "PII-AADHAAR", "turn": 4,
-                 "evidence": "As per our records, your Aadhaar number is 2345 6789 0124."}]}
+{"call_id": "CALL-00042", "verdict": "VIOLATION", "severity": "critical", "ml_risk_score": 0.97,
+ "violations": [{"type": "pii_leak", "layer": "rules", "rule_id": "PII-AADHAAR", "severity": "critical",
+                 "turn": 4, "evidence": "As per our records, your Aadhaar number is 2345 6789 0124."}]}
 ```
 
 ## Run it
@@ -77,7 +92,10 @@ Other entry points:
 python -m src.main --no-benchmark                       # skip the throughput benchmark
 python -m src.ml.train                                  # train only
 python -m src.engine data\ood_blind.json --out v.jsonl  # audit any transcript file
+python -m src.streaming data\ood_blind.json --call CALL-00001  # replay a call turn by turn, print alerts
 python -m src.generator show --clean 1 --violation pii_leak
+$env:AUDIT_POLICY_PATH="policies\my_policy.yaml"; python -m src.main  # run with another policy file
+$env:AUDIT_ROBUST_NORMALIZATION="0"; python -m src.main             # ASR repairs off
 ```
 
 ### Dashboard
@@ -88,10 +106,12 @@ python -m src.main --no-benchmark        # if you have not run the pipeline yet
 python -m streamlit run src/app/dashboard.py
 ```
 
-Then open http://localhost:8501. The dashboard has three tabs:
-- **Overview:** overall and per-violation metrics.
-- **Flagged calls:** filter by verdict or type, click a call to see its transcript with the violating turn highlighted and the evidence marked.
+Then open http://localhost:8501. The dashboard has five tabs:
+- **Overview:** overall and per-violation metrics, plus mid-call detection and ASR-noise charts.
+- **Flagged calls:** filter by verdict, type or **severity**, click a call to see its transcript with the violating turn highlighted and the evidence marked.
+- **Live replay:** step through a call turn by turn and watch the streaming alerts fire, including the kill switch.
 - **Audit a transcript:** paste a transcript and audit it live.
+- **Policy:** the active rules with severity and regulatory basis, filterable by severity.
 
 Docker alternative: `make dashboard-docker`, or
 `docker build --target dashboard -t yubi-dash . && docker run --rm -p 8501:8501 yubi-dash`.
@@ -115,18 +135,24 @@ and latency figures are in `reports/benchmark.json`.
 ## Folder structure
 
 ```
+policies/
+  policy_v1.yaml   every rule: patterns, severity, description, regulatory basis; thresholds
+  policy.schema.json  JSON Schema the policy is validated against on load
 src/
-  config.py        every threshold, size, seed and path (AUDIT_* env overrides)
+  config.py        run settings; policy thresholds copied in (AUDIT_* env overrides)
+  policy/          load + validate + compile the policy file (fails fast with a clear error)
+  streaming/       turn-by-turn auditor with per-call state, alerts, kill switch, CLI
+  noise/           simulated ASR errors at a controllable word error rate
   main.py          one-command pipeline + summary table
   labels.py        ground-truth helpers, dataset loading
   generator/       synthetic calls: builder, 3 template banks, adversarial set, CLI
-  preprocess/      normalisation and the English/Hinglish number-word parser
+  preprocess/      normalisation, English/Hinglish number parser, ASR repairs (robust.py)
   rules/           Layer 1: pii, verification, disclosure, phrases (threat/promise/injection)
   ml/              Layer 2: instance building, TF-IDF + LR model, training/splits
   engine/          verdict engine (rules + ML → one verdict), CLI
-  report/          metrics, calibration, benchmark, charts, report writer
+  report/          metrics, calibration, streaming + noise evaluation, benchmark, charts, report
   app/             Streamlit dashboard + testable helpers
-tests/             rules, engine, generator, Hypothesis invariants, dashboard helpers
+tests/             rules, engine, generator, invariants, policy, streaming, noise, dashboard helpers
 reports/           committed results of the last run (JSON, Markdown, PNG, verdicts)
 DECISIONS.md       judgement calls and why
 AI_AUDIT_LOG.md    bugs and flawed logic found in AI-written code, and the fixes
@@ -144,5 +170,27 @@ AI_AUDIT_LOG.md    bugs and flawed logic found in AI-written code, and the fixes
 
 ## Configuration
 
-All tunables live in `src/config.py`. Override any of them without code changes,
-for example `AUDIT_ML_VIOLATION_THRESHOLD=0.9 python -m src.main`.
+Policy (rules, severities, regulatory mapping, ML thresholds, disclosure window, ASR word
+lists) lives in `policies/policy_v1.yaml`. Run settings (sizes, seeds, paths) live in
+`src/config.py`. Any setting can be overridden without code changes, for example
+`AUDIT_ML_VIOLATION_THRESHOLD=0.9 python -m src.main`.
+
+### Adding a rule without code
+
+Append to `policies/policy_v1.yaml` (`tests/test_policy.py` proves this works end to end):
+
+```yaml
+  - id: SHAME-SOCIAL
+    type: public_shaming
+    detector: phrase          # or call_window for time-of-day rules
+    speaker: bot
+    severity: critical        # critical alerts stop the call in streaming mode
+    description: Threat to post about the borrower's debt on social media.
+    regulatory_basis: RBI Fair Practices Code and recovery-agent conduct guidance.
+    patterns:
+      - '\b(?:post|share)\b.{0,30}\b(?:facebook|whatsapp|social media)\b'
+```
+
+A typo (an unknown severity, a broken regex, a duplicate ID, a missing `regulatory_basis`)
+stops the run on load with a message such as
+`policies/policy_v1.yaml: rules[9] (THREAT-ABUSE).patterns[2]: invalid regex ... missing ), unterminated subpattern`.

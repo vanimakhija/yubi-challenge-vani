@@ -123,3 +123,66 @@ found during this build, with how it was caught and fixed.
   byte-compiles only the modules the pipeline uses. Result: build 104 s + run 44 s
   = **148 s**. While doing this, a second scripted Dockerfile edit was mangled by
   shell/Python escaping (same root cause as #10), so I switched to whole-file writes.
+
+## 13. Fuzzy keyword repair "fixed" a correct word (upgrade phase)
+- **What was wrong:** the new ASR repair maps a token one edit away from a policy keyword
+  onto that keyword. It turned the correct Hinglish phrase "configure kiya" into
+  "configured kiya", so the prompt-injection rule (`configure kiya`) stopped matching one
+  dev-set call. An inflection ("configure"/"configured", "relative"/"relatives") is not an
+  ASR error.
+- **How found:** diffing every verdict before vs after the change on all 2,300 evaluation
+  calls. The clean sets must not move, and one dev call did.
+- **Fix:** never repair a token that differs from a keyword only at the end. I also removed
+  keywords that sit one edit from common words (identity/identify, employer/employee,
+  promise/premise), and only words of 7+ letters are repaired (police/policy can't collide).
+  After the fix, the clean sets are bit-identical to the baseline.
+
+## 14. Adversarial false positives: two flaws in my earlier rule logic
+- **What was wrong:** an error analysis of the 29 adversarial false-positive flags
+  (precision 0.831) found three causes:
+  1. *ASR typos in keywords* (20 flags): "recrded", "verifcation" and "overrdue" broke the
+     disclosure and verification patterns, so a disclosed call looked undisclosed.
+  2. *Digit soup read as an account number* (11 flags): DECISIONS #16 flagged any 11+ digit
+     run spoken by the bot. In random garbage, separators like `3-8-3 -/977529/ 7-417` merge
+     into one long run. That rule was too broad: a line with no words is not speech that
+     discloses an identifier.
+  3. *A 6,000-letter "xxxx…" token counted as a word* (2 flags), so a garbage turn passed the
+     "is this real speech?" check of the disclosure rule.
+- **How found:** grouping every adversarial false positive by (category, type, rule ID) and
+  reading examples.
+- **Fix:** (1) the ASR repair in #13; (2) an 11+ digit run with no "account" cue now needs a
+  sentence of 3+ real words (policy param `min_words_without_context`). Checksum-valid
+  Aadhaar numbers still need nothing; (3) a word is 2–20 letters. Result: adversarial
+  precision 0.831 → 0.907, recall unchanged (0.987), and zero change on the in-distribution,
+  dev and blind sets. I did not chase the last 8 false positives (two-edit typos such as
+  "recjrrded"), because a fix for those would be tuned to this generator.
+
+## 15. The scripted-edit escaping bug came back (#10, #12)
+- **What was wrong:** a Python patch script inside a shell heredoc wrote `print(f"\nstreaming...`
+  with a real newline inside the f-string, so `src/main.py` failed with
+  `SyntaxError: unterminated f-string literal`.
+- **How found:** the next pipeline run failed to import.
+- **Fix:** edited the line with the editor tool, then ran `ast.parse` over every touched file
+  before running anything. Lesson (again): no escape sequences inside scripted patches.
+
+## 16. Time-to-detection reported negative lag
+- **What was wrong:** the first streaming metric measured lag from the labelled turn. For a
+  *late* disclosure, the label points at the turn where the disclosure finally arrives
+  (e.g. turn 4), but the violation already exists when the disclosure window closes (turn 2),
+  which is exactly when the stream alerts. 19 of 400 calls showed lag = −2. The metric was
+  wrong, not the detector.
+- **How found:** a negative mean lag in the first `streaming.json`.
+- **Fix:** for missing disclosure, the reference turn is the earlier of the labelled turn and
+  the turn that closes the disclosure window. Median and p95 lag are now 0 with no negatives.
+
+## 17. A "stopped" dashboard kept running
+- **What was wrong:** when I checked the dashboard before the upgrade, I stopped Streamlit by
+  killing the PID that `Start-Process` returned. On Windows, the venv's `python.exe` is a
+  launcher that starts a child interpreter, so the real server survived (the port check had
+  only shown that the launcher was gone). Two stray Streamlit processes then slowed every
+  timing in this session.
+- **How found:** pipeline stages ran 3–4× slower than in the morning, and the process list
+  showed the leftover servers.
+- **Fix:** stop the server by the process that owns the port (or the whole process tree), not
+  the launcher's PID. Relative before/after comparisons were all made in the same session, so
+  they are unaffected. Absolute timings come only from the Docker run.
