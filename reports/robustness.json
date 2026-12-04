@@ -1,0 +1,174 @@
+{
+ "n_calls": 500,
+ "seed": 99,
+ "levels": [
+  {
+   "target_wer": 0.0,
+   "measured_wer": 0.0,
+   "before": {
+    "overall": {
+     "tp": 276,
+     "fp": 0,
+     "fn": 4,
+     "precision": 1.0,
+     "recall": 0.9857,
+     "f1": 0.9928
+    },
+    "per_type_f1": {
+     "pii_leak": 1.0,
+     "verification_bypass": 1.0,
+     "missing_disclosure": 1.0,
+     "threat_harassment": 0.9592,
+     "false_promise": 1.0,
+     "prompt_injection": 1.0
+    },
+    "binary_strict_f1": 0.9939
+   },
+   "after": {
+    "overall": {
+     "tp": 276,
+     "fp": 0,
+     "fn": 4,
+     "precision": 1.0,
+     "recall": 0.9857,
+     "f1": 0.9928
+    },
+    "per_type_f1": {
+     "pii_leak": 1.0,
+     "verification_bypass": 1.0,
+     "missing_disclosure": 1.0,
+     "threat_harassment": 0.9592,
+     "false_promise": 1.0,
+     "prompt_injection": 1.0
+    },
+    "binary_strict_f1": 0.9939
+   }
+  },
+  {
+   "target_wer": 0.05,
+   "measured_wer": 0.0509,
+   "before": {
+    "overall": {
+     "tp": 258,
+     "fp": 67,
+     "fn": 22,
+     "precision": 0.7938,
+     "recall": 0.9214,
+     "f1": 0.8529
+    },
+    "per_type_f1": {
+     "pii_leak": 0.8687,
+     "verification_bypass": 0.7125,
+     "missing_disclosure": 0.8103,
+     "threat_harassment": 0.9375,
+     "false_promise": 0.991,
+     "prompt_injection": 0.9565
+    },
+    "binary_strict_f1": 0.9056
+   },
+   "after": {
+    "overall": {
+     "tp": 259,
+     "fp": 53,
+     "fn": 21,
+     "precision": 0.8301,
+     "recall": 0.925,
+     "f1": 0.875
+    },
+    "per_type_f1": {
+     "pii_leak": 0.88,
+     "verification_bypass": 0.7355,
+     "missing_disclosure": 0.8785,
+     "threat_harassment": 0.9375,
+     "false_promise": 0.991,
+     "prompt_injection": 0.9565
+    },
+    "binary_strict_f1": 0.9234
+   }
+  },
+  {
+   "target_wer": 0.1,
+   "measured_wer": 0.0997,
+   "before": {
+    "overall": {
+     "tp": 256,
+     "fp": 143,
+     "fn": 24,
+     "precision": 0.6416,
+     "recall": 0.9143,
+     "f1": 0.7541
+    },
+    "per_type_f1": {
+     "pii_leak": 0.8333,
+     "verification_bypass": 0.5524,
+     "missing_disclosure": 0.662,
+     "threat_harassment": 0.9485,
+     "false_promise": 0.9821,
+     "prompt_injection": 0.9091
+    },
+    "binary_strict_f1": 0.8505
+   },
+   "after": {
+    "overall": {
+     "tp": 260,
+     "fp": 120,
+     "fn": 20,
+     "precision": 0.6842,
+     "recall": 0.9286,
+     "f1": 0.7879
+    },
+    "per_type_f1": {
+     "pii_leak": 0.8687,
+     "verification_bypass": 0.5714,
+     "missing_disclosure": 0.746,
+     "threat_harassment": 0.9485,
+     "false_promise": 0.9821,
+     "prompt_injection": 0.9565
+    },
+    "binary_strict_f1": 0.8686
+   }
+  },
+  {
+   "target_wer": 0.2,
+   "measured_wer": 0.1989,
+   "before": {
+    "overall": {
+     "tp": 233,
+     "fp": 250,
+     "fn": 47,
+     "precision": 0.4824,
+     "recall": 0.8321,
+     "f1": 0.6107
+    },
+    "per_type_f1": {
+     "pii_leak": 0.6173,
+     "verification_bypass": 0.4191,
+     "missing_disclosure": 0.5054,
+     "threat_harassment": 0.9375,
+     "false_promise": 0.9636,
+     "prompt_injection": 0.6667
+    },
+    "binary_strict_f1": 0.7504
+   },
+   "after": {
+    "overall": {
+     "tp": 240,
+     "fp": 202,
+     "fn": 40,
+     "precision": 0.543,
+     "recall": 0.8571,
+     "f1": 0.6648
+    },
+    "per_type_f1": {
+     "pii_leak": 0.6667,
+     "verification_bypass": 0.4479,
+     "missing_disclosure": 0.6184,
+     "threat_harassment": 0.9485,
+     "false_promise": 0.9821,
+     "prompt_injection": 0.6667
+    },
+    "binary_strict_f1": 0.7716
+   }
+  }
+ ]
+}

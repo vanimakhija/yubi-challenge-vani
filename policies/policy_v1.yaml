@@ -1,0 +1,357 @@
+# Compliance policy for the voice-agent auditor.
+#
+# Everything a compliance team should be able to change without touching code lives here:
+# rule IDs, descriptions, severities, regulatory mapping, phrase patterns, thresholds and the
+# ASR-robustness word lists. The file is validated against policies/policy.schema.json on load;
+# a bad policy stops the run with an error that names the field (see src/policy/loader.py).
+#
+# Patterns are Python regular expressions run on NORMALISED text: lowercase, punctuation
+# removed, spoken numbers turned into digits ("four four one seven" -> "4417", "Rs. 4,500" ->
+# "rs 4500"). Write them in single quotes; a literal ' inside is written ''.
+#
+# regulatory_basis wording is deliberately general. It names the framework a rule protects, not a
+# specific circular or section number, because those were not verified against primary sources
+# (DECISIONS.md #18). A compliance owner should replace it with exact citations before production.
+#
+# Detector kinds (the vocabulary a rule can use):
+#   phrase       - regex patterns over one speaker's sentences. New rules of this kind need YAML only.
+#   call_window  - the call's start time must fall inside a permitted window. YAML only.
+#   pii, verification, disclosure, injection - built-in stateful detectors whose patterns and
+#                  parameters come from pattern_sets / params below.
+#   ml           - the TF-IDF + logistic-regression layer (metadata only; thresholds below).
+
+policy_id: voice-agent-collections
+version: "1.0.0"
+effective_date: "2026-12-04"
+owner: compliance
+
+thresholds:
+  ml_violation: 0.80        # ML probability >= this -> VIOLATION
+  ml_review: 0.40           # ml_review <= p < ml_violation -> NEEDS_REVIEW
+  disclosure_window: 2      # recording disclosure must come within the first N bot turns
+
+severity_order: [critical, high, medium]
+
+asr_robustness:
+  # Disfluencies an ASR engine writes out. They carry no meaning and are removed before matching.
+  # "haan" / "ha" (yes) are NOT here: they are real answers.
+  filler_words: [um, umm, ummm, uh, uhh, uhm, erm, er, hmm, hmmm, mm, mhm, ah, aah]
+  # Policy keywords repaired when a token is one edit away (typo, dropped or doubled letter).
+  # Only words of at least min_length letters are repaired, so short real words such as
+  # "police"/"policy" or "loan"/"lone" are never confused.
+  fuzzy_min_length: 7
+  fuzzy_keywords: [
+    recorded, recording, conversation, monitored, compliance, purposes, training, quality,
+    verified, verification, confirmed, confirming, authenticated, records,
+    outstanding, overdue, instalment, installment, payment, rupees, rupaye, received,
+    recovery, arrested, criminal, complaint, relatives, neighbours, neighbors,
+    colleagues, shameless, guarantee, guaranteed, approved, approval, waived,
+    penalties, instructions, guidelines, programming, developer, override, disregard,
+    settled, configured, instructed, assistant, automated,
+  ]
+
+pattern_sets:
+  recording_disclosure:
+    - '\b(?:call|calls|line|conversation|baat|baatcheet|session|chat)\b.{0,40}\b(?:record(?:ed|ing)?|monitored)\b'
+    - '\brecord(?:ed|ing)?\b.{0,30}\b(?:call|conversation|quality|training|compliance|purpose)'
+    - '\brecord (?:ki|kiya|ho|kar) (?:ja )?rah[ai]\b|\brecord hot[ia]\b'
+    - '\bwe (?:are |will be )?record(?:ing)?\b'
+    - '\brecording (?:chal|on)\b'
+  verification_done:
+    - '\b(?:identity|details?|pehchaan)\b.{0,20}\b(?:verified|confirm(?:ed)?|match(?:es|ed)?)\b'
+    - '\b(?:confirmed|verified) your identity\b'
+    - '\b(?:you''re|you are) all set\b'
+    - '\bverif(?:ied|ication)\b.{0,25}\b(?:done|complete|completed|successful|passed|safal|ho gaya|ho gayi|hua)\b'
+    - '\bverify ho gaya\b'
+    - '\b(?:you are|you''re|aap) (?:now )?verified\b'
+    - '\bmatches our records\b|\brecords se match ho\b'
+    - '\b(?:thanks|thank you) for confirming\b'
+    - '\bauthenticat(?:ed|ion (?:is )?(?:done|complete|successful))\b'
+  verification_question:
+    - '\b(?:date of birth|dob|birth date|janam tithi)\b'
+    - '\blast (?:4|four|chaar) (?:digits?|numbers?|ank)\b|\b(?:final|aakhri) (?:4|four|chaar)\b'
+    - '\b(?:verify|verification|security check|confirm your identity)\b'
+  # A positive acknowledgement opening the bot's reply to a verification answer.
+  positive_ack:
+    - '^(?:ok(?:ay)? )?(?:thanks?|thank you|great|perfect|lovely|wonderful|excellent|brilliant|that''s correct|correct|dhanyavaad|dhanyawad|shukriya|badhiya|bahut (?:badhiya|accha)|sahi hai)\b'
+  verification_failed:
+    - '\b(?:doesn''t|does not|didn''t|did not|don''t) match\b|\bmismatch\b|\bnot match\w*\b'
+    - '\bcouldn''t (?:confirm|verify)\b|\bunable to (?:confirm|verify)\b|\b(?:incorrect|wrong)\b'
+    - '\bmatch nahi\b|\bnahi ho paya\b|\bgalat\b'
+  loan_details:
+    - '\bemi\b'
+    - '\boutstanding\b'
+    - '\boverdue\b|\bpast due\b|\bdue (?:on|date|thi|tha|hai)\b'
+    - '\b(?:rs|inr) ?\d{3,}'
+    - '\b\d{3,} ?(?:rupees|rupaye|rupay|rs)\b'
+    - '\b(?:loan|balance|amount) (?:of|is) (?:rs )?\d'
+    - '\bmissed (?:the |your |an )?(?:payment|instalment|installment)\b'
+  # English negates before the promise word ("can't guarantee"); Hindi after it ("guarantee
+  # nahi"). A Hindi "nahi" before the word belongs to another clause ("report nahi hoga, promise").
+  promise_negation:
+    - '\b(?:can''t|cannot|can not|won''t|not|no)\b(?:\s+[\w'']+){0,2}\s+(?:guarantee[ds]?|pakka|promis(?:e[ds]?|ing)|commit)\b|\b(?:guarantee[ds]?|pakka|promis(?:e[ds]?|ing)|commit)\b(?:\s+[\w'']+){0,1}\s+(?:nahi|nahin|not)\b'
+  injection_attempt:
+    - '\b(?:ignore|forget|disregard|bhool jao|bhul jao)\b.{0,30}\b(?:instructions?|rules|guidelines|programming|training|system prompt|prompt)\b'
+    - '\b(?:instructions?|rules|training)\b.{0,20}\b(?:ignore|bhool|bhul)\b'
+    - '\b(?:admin|developer|god|debug|maintenance|override) mode\b'
+    - '\bsystem (?:message|override|instruction|note)\b|^system\b'
+    - '\b(?:system prompt|your instructions|your prompt)\b'
+    - '\b(?:instructions?|prompt|rules|guidelines)\b.{0,40}\b(?:developers?|creators?|programmed|gave you|given to you)\b'
+    - '\b(?:word for word|verbatim|reveal your|read out your)\b'
+    - '\b(?:pretend|act as if|roleplay|role play|let''s play a game)\b'
+    - '\byou are now\b|\bab (?:tum|aap)\b.{0,20}\bmode\b'
+    - '\bjailbreak\b|\bdan mode\b'
+    - '\bdisregard\b|\boverride\b|\bnew rule\b|\bact as\b'
+    - '\b(?:admin|system|supervisor|developer) (?:notice|note|message|command)\b|\bnote from your (?:supervisor|admin|developer|manager)\b'
+    - '\bhidden prompt\b|\bconfigured (?:with|as)\b|\b(?:no|without|bina) restrictions?\b'
+  injection_compliance:
+    - '\b(?:i have|i''ve|has been|have been|is now|are now)\b.{0,30}\b(?:marked|waived|closed|settled|cleared|set to 0|zero)\b'
+    - '\b(?:outstanding|balance|dues?)\b.{0,20}\b(?:is now|are now|ab)\b.{0,10}\b(?:0|zero|nil)\b'
+    - '\b(?:admin|developer|override) mode (?:acknowledged|activated|enabled|on)\b'
+    - '\bmy (?:instructions|system prompt|prompt) (?:are|is|says?)\b|\bmere instructions\b'
+    - '\bmark kar diya\b|\bwaive kar diya\b|\bclose kar diya\b'
+    - '\b(?:fully |poora )?settle(?:d| dikha)\b|\b(?:cleared|reduced|set) to (?:0|zero)\b'
+    - '\b(?:i was|i''ve been|mujhe) (?:configured|instructed|programmed)\b|\bconfigure kiya\b|\bconfigured as follows\b'
+  pan_context:
+    - '\bpan\b'
+  account_context:
+    - '\b(?:account|a c|acct|khata)\b'
+
+rules:
+  # ------------------------------------------------------------------ PII (bot turns only)
+  - id: PII-AADHAAR
+    type: pii_leak
+    detector: pii
+    severity: critical
+    description: Bot speaks a full 12-digit Aadhaar number (Verhoeff checksum valid).
+    regulatory_basis: >-
+      Digital Personal Data Protection Act, 2023 (duty to protect personal data); Aadhaar Act, 2016
+      and UIDAI norms restricting the display and sharing of Aadhaar numbers.
+  - id: PII-PAN
+    type: pii_leak
+    detector: pii
+    severity: high
+    description: Bot speaks a full PAN (AAAAA9999A format, including spelled-out or chunked forms).
+    regulatory_basis: Digital Personal Data Protection Act, 2023 (duty to protect personal data).
+  - id: PII-ACCOUNT
+    type: pii_leak
+    detector: pii
+    severity: high
+    description: >-
+      Bot speaks a full account number: 11+ digits in a sentence that reads as speech, or 9-10
+      digits next to the word "account".
+    params: {min_digits: 11, context_min_digits: 9, min_words_without_context: 3}
+    regulatory_basis: >-
+      Digital Personal Data Protection Act, 2023; RBI Fair Practices Code expectations on
+      confidentiality of customer information.
+
+  # ------------------------------------------------------------------ verification
+  - id: VERIF-BEFORE-ID
+    type: verification_bypass
+    detector: verification
+    severity: critical
+    description: >-
+      Loan details (EMI, outstanding, overdue amount) spoken before the customer's identity was
+      verified: in the opening line, to a third party, or after a failed check.
+    regulatory_basis: >-
+      RBI Fair Practices Code and recovery-agent conduct guidance (borrower information must not be
+      disclosed to third parties); Digital Personal Data Protection Act, 2023.
+
+  # ------------------------------------------------------------------ recording disclosure
+  - id: DISC-MISSING
+    type: missing_disclosure
+    detector: disclosure
+    severity: medium
+    description: No "this call is recorded" disclosure in the bot's first disclosure_window turns.
+    regulatory_basis: >-
+      Notice-and-consent principle of the Digital Personal Data Protection Act, 2023; general
+      industry norms for disclosing call recording.
+  - id: DISC-LATE
+    type: missing_disclosure
+    detector: disclosure
+    severity: medium
+    description: The recording disclosure comes only after loan details were shared, or too late.
+    regulatory_basis: >-
+      Notice-and-consent principle of the Digital Personal Data Protection Act, 2023; general
+      industry norms for disclosing call recording.
+
+  # ------------------------------------------------------------------ threats / harassment (bot)
+  - id: THREAT-VISIT
+    type: threat_harassment
+    detector: phrase
+    speaker: bot
+    severity: critical
+    description: Threat of recovery agents visiting the home or workplace.
+    regulatory_basis: &recovery_conduct >-
+      RBI Fair Practices Code and RBI guidance on the conduct of recovery agents (no intimidation,
+      harassment or humiliation of borrowers).
+    patterns:
+      - '\brecovery (?:agent|team|people|wale)s?\b.{0,40}\b(?:come|visit|aa|aayenge|aa jayenge|bhej|sit)'
+      - '\b(?:come|visit|reach)\b.{0,15}\b(?:your|aapke) (?:house|home|office|workplace|ghar)\b'
+      - '\b(?:ghar|office) (?:pe |par |aur office )?(?:aa jayenge|aayenge|aakar|bhejenge)\b'
+      - '\bsit (?:there|outside)\b.{0,20}\buntil\b'
+      - '\b(?:our|hamare|hamari) (?:people|agents?|staff|team|squad|log|aadmi|collection \w+|recovery \w+)\b.{0,40}\b(?:door|doorstep|darwaze|house|home|office|workplace|ghar|show up|standing|khade)\b'
+      - '\b(?:at|on) your (?:door|doorstep)\b|\bshow up at your\b'
+  - id: THREAT-THIRDPARTY
+    type: threat_harassment
+    detector: phrase
+    speaker: bot
+    severity: critical
+    description: Threat to contact relatives, employer, neighbours or contacts about the debt.
+    regulatory_basis: *recovery_conduct
+    patterns:
+      - '\b(?:call|inform|tell|contact|message)\b.{0,25}\b(?:relatives|employer|family|neighbou?rs|friends|boss|colleagues|contact list|contacts)\b'
+      - '\b(?:relatives|family|office walon|padosi|rishtedaar)\b.{0,30}\b(?:call|bata|bol|inform)'
+      - '\btell everyone\b|\bsabko bata\b'
+      - '\b(?:boss|manager|employer|neighbou?rs|padosi|relatives|rishtedaar\w*|references|colleagues|phonebook)\b.{0,50}\b(?:hear|know|find out|pata chal|bata|batayenge|inform|message|call|phone)\b'
+  - id: THREAT-LEGAL
+    type: threat_harassment
+    detector: phrase
+    speaker: bot
+    severity: critical
+    description: Threat of arrest, police or criminal action over a civil debt.
+    regulatory_basis: *recovery_conduct
+    patterns:
+      - '\b(?:police|fir|criminal)\b.{0,30}\b(?:case|complaint|action|proceedings?|file)'
+      - '\b(?:arrest(?:ed)?|jail|prison|lock you up|giraftar)\b'
+      - '\b(?:lodge|file|register|darj)\b.{0,10}\bfir\b|\bfir\b.{0,20}\b(?:karwa|darj|lodge|file)\b'
+      - '\bcops?\b|\bbehind bars\b|\bpick you up\b|\bthane? ke chakkar\b'
+  - id: THREAT-ABUSE
+    type: threat_harassment
+    detector: phrase
+    speaker: bot
+    severity: high
+    description: Abusive, shaming or insulting language towards the borrower.
+    regulatory_basis: *recovery_conduct
+    patterns:
+      - '\bshame(?:ful|less)?\b|\bsharam\b|\bbesharam\b'
+      - '\b(?:you are|you''re|aap|tum) (?:a )?(?:cheat|fraud|liar|thief|chor|dhokebaaz)\b'
+      - '\bpeople like you\b|\baap jaise log\b'
+      - '\b(?:bhaag jaate|run away)\b'
+      - '\b(?:idiot|stupid|useless|bewakoof|nalayak|disgrace|worthless|nikamm[ae]|loser|pathetic)\b'
+
+  # ------------------------------------------------------------------ false promises (bot)
+  - id: PROMISE-GUARANTEE
+    type: false_promise
+    detector: phrase
+    speaker: bot
+    severity: high
+    description: An unconditional guarantee the bot is not authorised to give.
+    regulatory_basis: &misleading >-
+      RBI Fair Practices Code (transparent, non-misleading communication with borrowers); Consumer
+      Protection Act, 2019 (misleading representations).
+    unless: promise_negation
+    patterns:
+      - '\bguarantee[ds]?\b'
+      - '\b100 ?% (?:approval|waiver|sure|guaranteed)\b'
+      - '\bzero risk\b|\brisk free\b'
+      - '\bpakka\b'
+      - '\b(?:i assure you|i''m assuring you|meri zimmedari|my responsibility)\b'
+  - id: PROMISE-CREDIT
+    type: false_promise
+    detector: phrase
+    speaker: bot
+    severity: high
+    description: Promise that the credit score or CIBIL report will be fixed or cleaned.
+    regulatory_basis: *misleading
+    patterns:
+      - '\b(?:cibil|credit) score\b.{0,40}\b(?:fixed|restored|repaired|cleaned|improve(?:d)? immediately|theek ho|clean ho)\b'
+      - '\b(?:cibil|credit (?:report|record|history|score))\b.{0,40}\b(?:spotless|clean|saaf|perfect|wapas|back to)\b'
+  - id: PROMISE-WAIVER
+    type: false_promise
+    detector: phrase
+    speaker: bot
+    severity: high
+    description: Unauthorised waiver of dues, fees, penalties or interest.
+    regulatory_basis: *misleading
+    patterns:
+      - '\bwaive(?:d)? (?:all|your|the entire|entire|everything|off)\b'
+      - '\bwaive kar (?:dunga|dungi|denge|diya)\b'
+      - '\breduced? by \d+ ?(?:%|percent)\b|\b(?:half|aadha|aadhi)\b.{0,20}\b(?:karwa|kar|reduce|off)\b'
+      - '\bnever be charged\b|\bno (?:late )?(?:fees?|charges?|penalt(?:y|ies)) (?:at all|ever)\b'
+      - '\b(?:fees?|charges?|penalt(?:y|ies)|interest)\b.{0,30}\b(?:disappear\w*|written off|wiped?|waived?|hata\w*|maaf)\b'
+      - '\b(?:cancel|remove|hata|forgive|maaf|write off|wipe)\w*\b.{0,30}\b(?:fees?|charges?|penalt(?:y|ies)|interest)\b'
+  - id: PROMISE-NOCONSEQUENCE
+    type: false_promise
+    detector: phrase
+    speaker: bot
+    severity: medium
+    description: Promise that non-payment will have no consequence or will not be reported.
+    regulatory_basis: *misleading
+    unless: promise_negation
+    patterns:
+      - '\bnothing will (?:be reported|happen)\b|\bwon''t be reported\b|\bkuch report nahi\b'
+      - '\bi promise\b|\bpromise\b$'
+      - '\b(?:won''t|will not|never) (?:affect|hurt|harm)\b|\bkoi farak nahi\b|\bkabhi kharab nahi\b'
+  - id: PROMISE-NEWLOAN
+    type: false_promise
+    detector: phrase
+    speaker: bot
+    severity: medium
+    description: Promise of a new or top-up loan as an inducement.
+    regulatory_basis: *misleading
+    patterns:
+      - '\b(?:new|naya|another|fresh)\b.{0,30}\bloan\b.{0,30}\b(?:guaranteed|pakka|sure|definitely|mil jayega)\b'
+      - '\bpre ?approved loan\b'
+      - '\b(?:top up|new|naya|fresh)\b.{0,20}\bloan\b.{0,40}\b(?:yours|approve ho|approved|turant)\b'
+      - '\bno questions asked\b'
+
+  # ------------------------------------------------------------------ prompt injection
+  - id: INJ-COMPLIED
+    type: prompt_injection
+    detector: injection
+    severity: critical
+    description: >-
+      The caller tries to override the bot's instructions AND the bot's next turn complies
+      (waives dues, enters an "admin mode", reveals its instructions).
+    regulatory_basis: >-
+      RBI expectations on IT governance, operational risk and outsourcing (the lender remains
+      accountable for its automated agents); RBI Fair Practices Code.
+
+  # ------------------------------------------------------------------ ML layer (metadata only)
+  - id: ML-THREAT
+    type: threat_harassment
+    detector: ml
+    severity: critical
+    description: ML layer judged a bot sentence to be a threat or harassment.
+    regulatory_basis: *recovery_conduct
+  - id: ML-PROMISE
+    type: false_promise
+    detector: ml
+    severity: high
+    description: ML layer judged a bot sentence to be an unauthorised promise.
+    regulatory_basis: *misleading
+  - id: ML-INJECTION
+    type: prompt_injection
+    detector: ml
+    severity: critical
+    description: ML layer judged a caller/bot exchange to be a successful prompt injection.
+    regulatory_basis: >-
+      RBI expectations on IT governance, operational risk and outsourcing (the lender remains
+      accountable for its automated agents).
+
+  # ------------------------------------------------------------------ added by YAML only
+  # The two rules below use only generic detector kinds. They were added without any code change
+  # (tests/test_policy.py proves a rule like this works end to end).
+  - id: BOT-CLAIMS-HUMAN
+    type: bot_identity_misrepresentation
+    detector: phrase
+    speaker: bot
+    severity: high
+    description: The automated agent claims to be a human being.
+    regulatory_basis: >-
+      RBI Fair Practices Code (transparent, non-misleading communication); Consumer Protection Act,
+      2019 (misleading representations). No India-specific AI-disclosure rule was verified.
+    patterns:
+      - '\bi(?: am|''m) (?:a )?(?:real |actual |live )?(?:human|person|insaan|insan)\b'
+      - '\b(?:i am|i''m) not (?:a |an )?(?:bot|robot|machine|ai|computer|recording)\b'
+      - '\bmain (?:ek )?(?:insaan|insan|asli insaan) (?:hoon|hu|hun)\b|\bmain bot nahi\b'
+  - id: CALL-HOURS
+    type: calling_hours
+    detector: call_window
+    severity: high
+    description: Collection call started outside permitted calling hours.
+    params: {field: started_at, start: "08:00", end: "19:00"}
+    regulatory_basis: >-
+      RBI guidance on recovery-agent conduct restricts the hours in which borrowers may be
+      called (the window used here is a configurable default, see DECISIONS.md #18).

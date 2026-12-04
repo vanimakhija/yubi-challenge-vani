@@ -15,13 +15,14 @@ COPY requirements.txt .
 # docs, unused submodules). The warm-up import then compiles only what is used,
 # so the pipeline and its spawned benchmark workers start fast.
 RUN pip install --no-compile -r requirements.txt \
- && PYTHONDONTWRITEBYTECODE= python -c "import numpy, scipy.sparse, sklearn.linear_model, sklearn.feature_extraction.text, sklearn.pipeline, sklearn.calibration, sklearn.metrics, joblib, matplotlib.pyplot, hypothesis, pytest; from faker import Faker; Faker('en_IN').name()"
+ && PYTHONDONTWRITEBYTECODE= python -c "import numpy, scipy.sparse, sklearn.linear_model, sklearn.feature_extraction.text, sklearn.pipeline, sklearn.calibration, sklearn.metrics, joblib, matplotlib.pyplot, hypothesis, pytest, yaml, jsonschema; from faker import Faker; Faker('en_IN').name()"
 RUN useradd --create-home appuser
 
 
 FROM base AS dashboard
 COPY requirements-dashboard.txt .
 RUN pip install --no-compile -r requirements-dashboard.txt
+COPY policies/ policies/
 COPY src/ src/
 COPY tests/ tests/
 RUN mkdir -p data artifacts reports && chown -R appuser /app
@@ -31,6 +32,7 @@ CMD ["sh", "-c", "python -m src.main --no-benchmark && streamlit run src/app/das
 
 
 FROM base AS pipeline
+COPY policies/ policies/
 COPY src/ src/
 COPY tests/ tests/
 RUN mkdir -p data artifacts reports && chown -R appuser /app

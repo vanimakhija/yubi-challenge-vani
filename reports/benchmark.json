@@ -7,26 +7,26 @@
   "logical_cpus": 8,
   "ram_gb": 7.7
  },
- "calls_benchmarked": 1000,
+ "calls_benchmarked": 600,
  "workers": 8,
  "latency_ms_single_call": {
-  "p50": 7.984,
-  "p95": 13.084,
-  "p99": 17.157,
-  "mean": 8.553,
-  "max": 111.29
+  "p50": 8.533,
+  "p95": 12.054,
+  "p99": 16.213,
+  "mean": 8.981,
+  "max": 102.815
  },
  "throughput_calls_per_s": {
-  "single_sequential": 116.9,
-  "single_batched": 368.6,
-  "multiprocess": 421.9
+  "single_sequential": 111.3,
+  "single_batched": 343.1,
+  "multiprocess": 956.7
  },
- "pool_startup_s": 6.78,
+ "pool_startup_s": 8.5,
  "daily_volume": 100000,
  "time_for_daily_volume_min": {
-  "single_sequential": 14.26,
-  "single_batched": 4.52,
-  "multiprocess": 3.95
+  "single_sequential": 14.97,
+  "single_batched": 4.86,
+  "multiprocess": 1.74
  },
  "required_avg_rate_calls_per_s": 1.16,
  "mean_turns_per_call": 12.6

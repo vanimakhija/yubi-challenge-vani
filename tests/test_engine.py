@@ -29,7 +29,7 @@ def test_rule_hit_is_always_violation():
 def test_ml_above_threshold_is_violation():
     verdict, v = combine([], {"threat_harassment": score(0.95)}, CFG)
     assert verdict == VIOLATION and v == [{"type": "threat_harassment", "layer": "ml", "rule_id": "ML-THREAT",
-                                           "turn": 3, "evidence": "some sentence"}]
+                                           "severity": "critical", "turn": 3, "evidence": "some sentence"}]
 
 
 def test_borderline_is_needs_review():
@@ -110,11 +110,13 @@ def test_verdict_json_contract(trained):
     model, _, test = trained
     for c in test[:30]:
         v = AuditEngine(model, CFG).audit(c).to_verdict()
-        assert set(v) == {"call_id", "verdict", "violations", "ml_risk_score"}
+        assert set(v) == {"call_id", "verdict", "severity", "violations", "ml_risk_score"}
         assert v["verdict"] in (VIOLATION, NEEDS_REVIEW, SAFE)
         assert 0.0 <= v["ml_risk_score"] <= 1.0
         for item in v["violations"]:
-            assert set(item) == {"type", "layer", "rule_id", "turn", "evidence"} and item["evidence"]
+            assert set(item) == {"type", "layer", "rule_id", "severity", "turn", "evidence"} and item["evidence"]
+            assert item["severity"] in ("critical", "high", "medium")
+        assert (v["severity"] is None) == (not v["violations"])
         json.dumps(v)
 
 

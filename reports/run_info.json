@@ -1,16 +1,20 @@
 {
- "total_s": 37.41906730399933,
+ "total_s": 60.147489551000035,
  "timings_s": {
-  "generate": 2.09,
-  "train": 7.09,
-  "audit": 7.63,
-  "evaluate": 0.05,
-  "benchmark": 20.49
+  "generate": 3.71,
+  "train": 9.26,
+  "audit": 10.12,
+  "evaluate": 0.06,
+  "pool": 8.5,
+  "stream+noise": 20.06,
+  "benchmark": 7.77
  },
  "config": {
+  "policy_path": "policies/policy_v1.yaml",
   "ml_violation_threshold": 0.8,
   "ml_review_threshold": 0.4,
   "disclosure_window": 2,
+  "robust_normalization": true,
   "seed": 42,
   "dev_ood_seed": 2027,
   "blind_seed": 2028,
@@ -21,7 +25,10 @@
   "n_adversarial_calls": 300,
   "test_fraction": 0.25,
   "dev_ood_val_fraction": 0.5,
-  "benchmark_calls": 1000,
+  "n_noise_calls": 500,
+  "noise_levels": "0,0.05,0.10,0.20",
+  "noise_seed": 99,
+  "benchmark_calls": 600,
   "benchmark_workers": 0,
   "daily_volume": 100000,
   "data_dir": "data",
@@ -41,5 +48,11 @@
    "instances": 11544,
    "positives": 71
   }
+ },
+ "policy": {
+  "id": "voice-agent-collections",
+  "version": "1.0.0",
+  "path": "policies/policy_v1.yaml",
+  "rules": 21
  }
 }

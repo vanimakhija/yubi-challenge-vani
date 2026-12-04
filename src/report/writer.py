@@ -100,8 +100,49 @@ def render_markdown(metrics: dict[str, Any], bench: dict[str, Any], run_info: di
     return "\n".join(parts)
 
 
+def render_streaming(stream: dict[str, Any]) -> list[str]:
+    rows = []
+    for ds, s in stream["sets"].items():
+        lag, rem = s["lag_turns"], s["call_remaining_pct"]
+        rows.append([ds, str(s["n_calls"]), str(s["stream_batch_mismatches"]), f"{s['alerted_rate']:.1%}",
+                     f"{lag['median']} / {lag['p95']}", f"{s['lag_zero_rate']:.1%}",
+                     f"{rem['median']} / {rem['p95']}", str(s["calls_with_stop_call"])])
+    per = stream["sets"]["blind_ood"]["per_type"]
+    type_rows = [[t, str(v["lag_turns"]["n"]), f"{v['lag_turns']['median']} / {v['lag_turns']['p95']}",
+                  f"{v['call_remaining_pct']['median']}"] for t, v in per.items()]
+    return ["## Streaming (mid-call) audit", "",
+            f"Every evaluation call ({stream['total_calls']}) was replayed turn by turn. The final streaming verdict "
+            f"differed from the batch verdict for **{stream['total_mismatches']}** calls. Lag = turns between the "
+            "violating turn and the alert; remaining = share of the call still to come when the alert fired.", "",
+            markdown_table(["set", "calls", "stream≠batch", "violations alerted mid-call", "lag median / p95 (turns)",
+                            "lag = 0", "call remaining median / p95 (%)", "calls with stop_call"], rows), "",
+            "Blind out-of-sample, per type:", "",
+            markdown_table(["type", "alerted", "lag median / p95", "call remaining median (%)"], type_rows), "",
+            "![Detection lag](detection_lag.png)", ""]
+
+
+def render_noise(noise: dict[str, Any]) -> list[str]:
+    rows = []
+    for lv in noise["levels"]:
+        b, a = lv["before"]["overall"], lv["after"]["overall"]
+        rows.append([f"{lv['target_wer']:.0%}", f"{lv['measured_wer']:.1%}",
+                     f"{b['precision']:.3f} / {b['recall']:.3f} / {b['f1']:.3f}",
+                     f"{a['precision']:.3f} / {a['recall']:.3f} / {a['f1']:.3f}"])
+    worst = noise["levels"][-1]
+    type_rows = [[t, f"{worst['before']['per_type_f1'][t]:.3f}", f"{worst['after']['per_type_f1'][t]:.3f}"]
+                 for t in worst["after"]["per_type_f1"]]
+    return ["## ASR noise robustness", "",
+            f"{noise['n_calls']} blind out-of-sample calls corrupted with simulated ASR errors (seed {noise['seed']}), "
+            "audited by the full detector with ASR-robust normalisation off (before) and on (after).", "",
+            markdown_table(["target WER", "measured WER", "before: P / R / F1", "after: P / R / F1"], rows), "",
+            f"Per-type F1 at {worst['target_wer']:.0%} WER:", "",
+            markdown_table(["type", "before", "after"], type_rows), "",
+            "![Noise degradation](noise_degradation.png)", ""]
+
+
 def write_all(out_dir: Path, metrics: dict[str, Any], bench: dict[str, Any], run_info: dict[str, Any],
-              verdicts: dict[str, list[AuditResult]]) -> None:
+              verdicts: dict[str, list[AuditResult]], stream: dict[str, Any] | None = None,
+              noise: dict[str, Any] | None = None) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=1), encoding="utf-8")
     (out_dir / "benchmark.json").write_text(json.dumps(bench, indent=1), encoding="utf-8")
@@ -114,7 +155,18 @@ def write_all(out_dir: Path, metrics: dict[str, Any], bench: dict[str, Any], run
     charts.combined_f1_across_sets(metrics, list(metrics), out_dir / "f1_generalisation.png")
     charts.reliability(metrics, [d for d in metrics if d != "adversarial"], out_dir / "calibration.png")
     charts.latency_bars(bench, out_dir / "benchmark.png")
-    (out_dir / "REPORT.md").write_text(render_markdown(metrics, bench, run_info), encoding="utf-8")
+    extra: list[str] = []
+    if stream:
+        (out_dir / "streaming.json").write_text(json.dumps(stream, indent=1), encoding="utf-8")
+        charts.detection_lag(stream, "blind_ood", out_dir / "detection_lag.png")
+        extra += render_streaming(stream)
+    if noise:
+        (out_dir / "robustness.json").write_text(json.dumps(noise, indent=1), encoding="utf-8")
+        charts.noise_degradation(noise, out_dir / "noise_degradation.png")
+        extra += render_noise(noise)
+    body = render_markdown(metrics, bench, run_info)
+    (out_dir / "REPORT.md").write_text(body.replace("## Benchmark", "\n".join(extra) + "\n## Benchmark", 1)
+                                       if extra else body, encoding="utf-8")
 
 
 __all__ = ["ML_TYPES", "summary_rows", "write_all"]

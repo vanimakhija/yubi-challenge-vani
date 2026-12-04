@@ -1,4 +1,4 @@
-"""One-command pipeline: generate -> train -> evaluate -> benchmark -> report.
+"""One-command pipeline: generate -> train -> audit -> evaluate -> stream -> noise -> benchmark -> report.
 
     python -m src.main                 # full run
     python -m src.main --no-benchmark  # skip the throughput benchmark
@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from pathlib import Path
 
-from .config import CONFIG, ROOT, Config
+from .config import CONFIG, ROOT, Config, noise_levels
 from .engine import AuditEngine
 from .generator.adversarial import generate_adversarial
 from .generator.dataset import generate_dataset, save
@@ -23,7 +23,8 @@ from .generator.templates_blind import BLIND_BANK
 from .generator.templates_ood import OOD_BANK
 from .labels import load_calls
 from .ml.train import train_model
-from .report import evaluate, run_benchmark, summary_rows, write_all
+from .report import evaluate, run_benchmark, streaming_evaluation, summary_rows, write_all
+from .report.pool import start_pool, worker_count
 
 
 def _step(name: str, fn: Callable[[], Any], timings: dict[str, float]) -> Any:
@@ -47,7 +48,8 @@ def evaluation_sets(splits: dict[str, list], cfg: Config) -> dict[str, list]:
             "blind_ood": load_calls(cfg.blind_path), "adversarial": load_calls(cfg.adversarial_path)}
 
 
-def print_summary(metrics: dict[str, Any], bench: dict[str, Any] | None, total_s: float) -> None:
+def print_summary(metrics: dict[str, Any], bench: dict[str, Any] | None, total_s: float,
+                  stream: dict[str, Any] | None = None, noise: dict[str, Any] | None = None) -> None:
     header = ["set", "layer", "precision", "recall", "F1", "macro F1"]
     rows = summary_rows(metrics)
     widths = [max(len(str(x)) for x in col) for col in zip(header, *rows)]
@@ -62,6 +64,16 @@ def print_summary(metrics: dict[str, Any], bench: dict[str, Any] | None, total_s
         c = m["confusion"]
         print(f"{ds:>13}: binary F1 strict {c['binary_strict']['f1']:.3f} | flagged {c['binary_flagged']['f1']:.3f}"
               f" | review rate {c['review_rate']:.1%} | Brier {m['calibration']['pooled']['brier']}")
+    if stream:
+        b = stream["sets"]["blind_ood"]
+        print(f"\nstreaming: {stream['total_calls']} calls replayed turn by turn, stream vs batch mismatches "
+              f"{stream['total_mismatches']} | blind_ood: {b['alerted_rate']:.1%} of violations alerted mid-call, "
+              f"lag median/p95 {b['lag_turns']['median']}/{b['lag_turns']['p95']} turns, call remaining "
+              f"median {b['call_remaining_pct']['median']}%")
+    if noise:
+        cells = [f"WER {lv['target_wer']:.0%}: F1 {lv['before']['overall']['f1']:.3f} -> {lv['after']['overall']['f1']:.3f}"
+                 for lv in noise["levels"]]
+        print("ASR noise (blind_ood, before -> after robust normalisation): " + " | ".join(cells))
     if bench:
         lat, thr = bench["latency_ms_single_call"], bench["throughput_calls_per_s"]
         print(f"\nlatency ms p50/p95/p99: {lat['p50']}/{lat['p95']}/{lat['p99']} | calls/s sequential "
@@ -80,15 +92,27 @@ def run(cfg: Config = CONFIG, benchmark: bool = True) -> dict[str, Any]:
     sets = evaluation_sets(splits, cfg)
     results = _step("audit", lambda: {k: engine.audit_many(v) for k, v in sets.items()}, timings)
     metrics = _step("evaluate", lambda: {k: evaluate(sets[k], results[k]) for k in sets}, timings)
-    bench_calls = sets["blind_ood"] + sets["in_dist_test"]
-    bench = _step("benchmark", lambda: run_benchmark(engine, bench_calls, cfg), timings) if benchmark else None
+    pool, startup_s = _step("pool", lambda: start_pool(worker_count(cfg)), timings)
+    try:
+        stream, noise = _step("stream+noise", lambda: streaming_evaluation(sets, results, cfg, noise_levels(cfg), pool),
+                              timings)
+        bench_calls = sets["blind_ood"] + sets["in_dist_test"]
+        bench = _step("benchmark", lambda: run_benchmark(engine, bench_calls, cfg, pool, startup_s),
+                      timings) if benchmark else None
+    finally:
+        pool.shutdown()
     total = time.perf_counter() - t0
     run_info = {"total_s": total, "timings_s": timings, "config": _portable(dataclasses.asdict(cfg)),
                 "train_stats": model.train_stats}
     report_bench = bench or _previous_bench(cfg) or _empty_bench()
-    _step("report", lambda: write_all(cfg.reports_dir, metrics, report_bench, run_info, results), timings)
-    print_summary(metrics, bench, time.perf_counter() - t0)
-    return {"metrics": metrics, "benchmark": bench, "run_info": run_info}
+    run_info["policy"] = {"id": engine.policy.policy_id, "version": engine.policy.version,
+                          "path": engine.policy.path, "rules": len(engine.policy.rules)}
+    _step("report", lambda: write_all(cfg.reports_dir, metrics, report_bench, run_info, results, stream, noise),
+          timings)
+    print_summary(metrics, bench, time.perf_counter() - t0, stream, noise)
+    if stream["total_mismatches"]:
+        raise SystemExit(f"streaming verdicts differ from batch for {stream['total_mismatches']} calls")
+    return {"metrics": metrics, "benchmark": bench, "run_info": run_info, "streaming": stream, "noise": noise}
 
 
 def _portable(cfg: dict[str, Any]) -> dict[str, Any]:

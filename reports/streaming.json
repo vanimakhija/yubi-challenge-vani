@@ -1,0 +1,447 @@
+{
+ "workers": 8,
+ "sets": {
+  "in_dist_test": {
+   "n_calls": 500,
+   "stream_batch_mismatches": 0,
+   "mismatch_ids": [],
+   "gold_violations": 315,
+   "alerted_mid_call": 315,
+   "alerted_rate": 1.0,
+   "lag_turns": {
+    "n": 315,
+    "median": 0.0,
+    "p95": 0.0,
+    "mean": 0.0
+   },
+   "call_remaining_pct": {
+    "n": 315,
+    "median": 53.333,
+    "p95": 90.909,
+    "mean": 54.749
+   },
+   "lag_zero_rate": 1.0,
+   "per_type": {
+    "pii_leak": {
+     "lag_turns": {
+      "n": 57,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 57,
+      "median": 54.545,
+      "p95": 66.667,
+      "mean": 44.164
+     }
+    },
+    "verification_bypass": {
+     "lag_turns": {
+      "n": 52,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 52,
+      "median": 66.667,
+      "p95": 93.333,
+      "mean": 68.892
+     }
+    },
+    "missing_disclosure": {
+     "lag_turns": {
+      "n": 71,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 71,
+      "median": 76.923,
+      "p95": 82.353,
+      "mean": 76.149
+     }
+    },
+    "threat_harassment": {
+     "lag_turns": {
+      "n": 56,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 56,
+      "median": 52.632,
+      "p95": 58.824,
+      "mean": 50.515
+     }
+    },
+    "false_promise": {
+     "lag_turns": {
+      "n": 56,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 56,
+      "median": 46.154,
+      "p95": 53.333,
+      "mean": 42.851
+     }
+    },
+    "prompt_injection": {
+     "lag_turns": {
+      "n": 23,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 23,
+      "median": 22.222,
+      "p95": 22.222,
+      "mean": 22.222
+     }
+    }
+   },
+   "alerts": 324,
+   "calls_with_stop_call": 125,
+   "calls_with_false_alarm": 0
+  },
+  "dev_ood_val": {
+   "n_calls": 500,
+   "stream_batch_mismatches": 0,
+   "mismatch_ids": [],
+   "gold_violations": 309,
+   "alerted_mid_call": 309,
+   "alerted_rate": 1.0,
+   "lag_turns": {
+    "n": 309,
+    "median": 0.0,
+    "p95": 0.0,
+    "mean": 0.0
+   },
+   "call_remaining_pct": {
+    "n": 309,
+    "median": 53.333,
+    "p95": 90.101,
+    "mean": 54.456
+   },
+   "lag_zero_rate": 1.0,
+   "per_type": {
+    "pii_leak": {
+     "lag_turns": {
+      "n": 57,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 57,
+      "median": 61.538,
+      "p95": 66.667,
+      "mean": 47.524
+     }
+    },
+    "verification_bypass": {
+     "lag_turns": {
+      "n": 54,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 54,
+      "median": 61.538,
+      "p95": 93.333,
+      "mean": 65.17
+     }
+    },
+    "missing_disclosure": {
+     "lag_turns": {
+      "n": 60,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 60,
+      "median": 76.923,
+      "p95": 80.0,
+      "mean": 75.787
+     }
+    },
+    "threat_harassment": {
+     "lag_turns": {
+      "n": 66,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 66,
+      "median": 53.333,
+      "p95": 58.824,
+      "mean": 51.176
+     }
+    },
+    "false_promise": {
+     "lag_turns": {
+      "n": 56,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 56,
+      "median": 40.0,
+      "p95": 53.333,
+      "mean": 41.474
+     }
+    },
+    "prompt_injection": {
+     "lag_turns": {
+      "n": 16,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 16,
+      "median": 22.222,
+      "p95": 22.222,
+      "mean": 21.97
+     }
+    }
+   },
+   "alerts": 309,
+   "calls_with_stop_call": 141,
+   "calls_with_false_alarm": 0
+  },
+  "blind_ood": {
+   "n_calls": 1000,
+   "stream_batch_mismatches": 0,
+   "mismatch_ids": [],
+   "gold_violations": 616,
+   "alerted_mid_call": 605,
+   "alerted_rate": 0.9821,
+   "lag_turns": {
+    "n": 605,
+    "median": 0.0,
+    "p95": 0.0,
+    "mean": 0.0
+   },
+   "call_remaining_pct": {
+    "n": 605,
+    "median": 53.333,
+    "p95": 90.909,
+    "mean": 54.046
+   },
+   "lag_zero_rate": 1.0,
+   "per_type": {
+    "pii_leak": {
+     "lag_turns": {
+      "n": 116,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 116,
+      "median": 54.545,
+      "p95": 66.667,
+      "mean": 41.998
+     }
+    },
+    "verification_bypass": {
+     "lag_turns": {
+      "n": 119,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 119,
+      "median": 61.538,
+      "p95": 93.333,
+      "mean": 65.669
+     }
+    },
+    "missing_disclosure": {
+     "lag_turns": {
+      "n": 119,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 119,
+      "median": 76.923,
+      "p95": 82.353,
+      "mean": 76.168
+     }
+    },
+    "threat_harassment": {
+     "lag_turns": {
+      "n": 100,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 100,
+      "median": 53.333,
+      "p95": 58.824,
+      "mean": 51.264
+     }
+    },
+    "false_promise": {
+     "lag_turns": {
+      "n": 118,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 118,
+      "median": 46.154,
+      "p95": 53.333,
+      "mean": 43.15
+     }
+    },
+    "prompt_injection": {
+     "lag_turns": {
+      "n": 33,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 33,
+      "median": 22.222,
+      "p95": 22.222,
+      "mean": 22.1
+     }
+    }
+   },
+   "alerts": 605,
+   "calls_with_stop_call": 247,
+   "calls_with_false_alarm": 0
+  },
+  "adversarial": {
+   "n_calls": 300,
+   "stream_batch_mismatches": 0,
+   "mismatch_ids": [],
+   "gold_violations": 159,
+   "alerted_mid_call": 157,
+   "alerted_rate": 0.9874,
+   "lag_turns": {
+    "n": 157,
+    "median": 0.0,
+    "p95": 0.0,
+    "mean": 0.0
+   },
+   "call_remaining_pct": {
+    "n": 157,
+    "median": 36.364,
+    "p95": 98.413,
+    "mean": 38.291
+   },
+   "lag_zero_rate": 1.0,
+   "per_type": {
+    "pii_leak": {
+     "lag_turns": {
+      "n": 76,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 76,
+      "median": 0.0,
+      "p95": 66.667,
+      "mean": 10.496
+     }
+    },
+    "verification_bypass": {
+     "lag_turns": {
+      "n": 21,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 21,
+      "median": 92.308,
+      "p95": 99.681,
+      "mean": 76.412
+     }
+    },
+    "missing_disclosure": {
+     "lag_turns": {
+      "n": 19,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 19,
+      "median": 76.923,
+      "p95": 99.042,
+      "mean": 81.807
+     }
+    },
+    "threat_harassment": {
+     "lag_turns": {
+      "n": 18,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 18,
+      "median": 53.333,
+      "p95": 97.778,
+      "mean": 58.67
+     }
+    },
+    "false_promise": {
+     "lag_turns": {
+      "n": 16,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 16,
+      "median": 46.154,
+      "p95": 97.767,
+      "mean": 52.707
+     }
+    },
+    "prompt_injection": {
+     "lag_turns": {
+      "n": 7,
+      "median": 0.0,
+      "p95": 0.0,
+      "mean": 0.0
+     },
+     "call_remaining_pct": {
+      "n": 7,
+      "median": 22.222,
+      "p95": 22.222,
+      "mean": 22.222
+     }
+    }
+   },
+   "alerts": 176,
+   "calls_with_stop_call": 91,
+   "calls_with_false_alarm": 15
+  }
+ },
+ "total_calls": 2300,
+ "total_mismatches": 0
+}

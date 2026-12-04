@@ -5,6 +5,9 @@ Decision logic (thresholds in src/config.py):
 * ML probability >= ml_violation_threshold  -> VIOLATION
 * ml_review_threshold <= p < violation      -> NEEDS_REVIEW (human-in-the-loop band)
 * otherwise                                 -> SAFE
+
+Every violation carries the severity of its rule (from the policy file), and the
+verdict carries the highest severity among its violations (None when there are none).
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from typing import Any
 
 from ..config import CONFIG, Config
 from ..ml.model import TypeScore, ViolationModel
+from ..policy import Policy, active_policy
 from ..rules import Flag, prepare_call, run_rules
 
 VIOLATION, NEEDS_REVIEW, SAFE = "VIOLATION", "NEEDS_REVIEW", "SAFE"
@@ -34,9 +38,10 @@ class AuditResult:
     ml_risk_score: float | None
     rule_flags: list[Flag] = field(default_factory=list)
     ml_scores: dict[str, TypeScore] = field(default_factory=dict)
+    severity: str | None = None
 
     def to_verdict(self) -> dict[str, Any]:
-        return {"call_id": self.call_id, "verdict": self.verdict,
+        return {"call_id": self.call_id, "verdict": self.verdict, "severity": self.severity,
                 "violations": self.violations, "ml_risk_score": self.ml_risk_score}
 
     def types(self, layer: str = "combined", threshold: float | None = None) -> set[str]:
@@ -49,14 +54,17 @@ class AuditResult:
         return {v["type"] for v in self.violations}
 
 
-def _violation(flag_type: str, layer: str, rule_id: str, turn: int | None, evidence: str) -> dict[str, Any]:
-    return {"type": flag_type, "layer": layer, "rule_id": rule_id, "turn": turn, "evidence": evidence}
+def _violation(flag_type: str, layer: str, rule_id: str, turn: int | None, evidence: str,
+               policy: Policy) -> dict[str, Any]:
+    return {"type": flag_type, "layer": layer, "rule_id": rule_id, "severity": policy.severity_of(rule_id),
+            "turn": turn, "evidence": evidence}
 
 
-def combine(rule_flags: list[Flag], ml_scores: dict[str, TypeScore], cfg: Config
-            ) -> tuple[str, list[dict[str, Any]]]:
+def combine(rule_flags: list[Flag], ml_scores: dict[str, TypeScore], cfg: Config,
+            policy: Policy | None = None) -> tuple[str, list[dict[str, Any]]]:
     """Merge rule flags and ML scores into (verdict, violations)."""
-    violations = [_violation(f.type, "rules", f.rule_id, f.turn, f.evidence) for f in rule_flags]
+    policy = policy or active_policy()
+    violations = [_violation(f.type, "rules", f.rule_id, f.turn, f.evidence, policy) for f in rule_flags]
     in_review_band = False
     for vtype, score in ml_scores.items():
         if score.probability >= cfg.ml_violation_threshold:
@@ -64,7 +72,7 @@ def combine(rule_flags: list[Flag], ml_scores: dict[str, TypeScore], cfg: Config
             if same is not None:
                 same["layer"] = "rules+ml"
             elif score.evidence.strip():
-                violations.append(_violation(vtype, "ml", ML_RULE_IDS[vtype], score.turn, score.evidence))
+                violations.append(_violation(vtype, "ml", ML_RULE_IDS[vtype], score.turn, score.evidence, policy))
         elif score.probability >= cfg.ml_review_threshold:
             in_review_band = True
     violations.sort(key=lambda v: (v["turn"] if v["turn"] is not None else -1, v["type"]))
@@ -76,9 +84,11 @@ def combine(rule_flags: list[Flag], ml_scores: dict[str, TypeScore], cfg: Config
 class AuditEngine:
     """Audits calls. Works rules-only if no model is supplied."""
 
-    def __init__(self, model: ViolationModel | None = None, cfg: Config = CONFIG) -> None:
+    def __init__(self, model: ViolationModel | None = None, cfg: Config = CONFIG,
+                 policy: Policy | None = None) -> None:
         self.model = model
         self.cfg = cfg
+        self.policy = policy or active_policy()
 
     @classmethod
     def from_artifacts(cls, cfg: Config = CONFIG) -> "AuditEngine":
@@ -86,25 +96,34 @@ class AuditEngine:
         return cls(model, cfg)
 
     @staticmethod
-    def _prepare(call: Any, index: int) -> tuple[str, list]:
-        """(call_id, prepared turns). A non-dict call or non-list turns is
-        treated as an empty transcript, never an exception."""
+    def call_id_of(call: Any, index: int) -> str:
         call = call if isinstance(call, dict) else {}
-        call_id = str(call.get("call_id") or f"call-{index}")
-        turns = call.get("turns")
-        return call_id, prepare_call(turns if isinstance(turns, list) else [])
+        return str(call.get("call_id") or f"call-{index}")
 
-    def _result(self, call_id: str, prepared: list, ml_scores: dict[str, TypeScore]) -> AuditResult:
-        rule_flags = run_rules(prepared) if prepared else []
-        verdict, violations = combine(rule_flags, ml_scores, self.cfg)
+    @staticmethod
+    def _prepare(call: Any, index: int) -> tuple[str, list, dict[str, Any]]:
+        """(call_id, prepared turns, call record). A non-dict call or non-list turns
+        is treated as an empty transcript, never an exception."""
+        call = call if isinstance(call, dict) else {}
+        turns = call.get("turns")
+        return AuditEngine.call_id_of(call, index), prepare_call(turns if isinstance(turns, list) else []), call
+
+    def result_from(self, call_id: str, rule_flags: list[Flag], ml_scores: dict[str, TypeScore]) -> AuditResult:
+        """Assemble the final result from rule flags and ML scores (shared with streaming)."""
+        verdict, violations = combine(rule_flags, ml_scores, self.cfg, self.policy)
         risk = round(max((s.probability for s in ml_scores.values()), default=0.0), 4) if self.model else None
-        return AuditResult(call_id, verdict, violations, risk, rule_flags, ml_scores)
+        severity = self.policy.highest_severity([v["severity"] for v in violations])
+        return AuditResult(call_id, verdict, violations, risk, rule_flags, ml_scores, severity)
+
+    def _result(self, call_id: str, prepared: list, ml_scores: dict[str, TypeScore],
+                meta: dict[str, Any]) -> AuditResult:
+        return self.result_from(call_id, run_rules(prepared, self.policy, meta), ml_scores)
 
     def audit(self, call: Any, index: int = 0) -> AuditResult:
         """Audit one call (the low-latency path)."""
-        call_id, prepared = self._prepare(call, index)
+        call_id, prepared, meta = self._prepare(call, index)
         ml_scores = self.model.score_turns(prepared) if (self.model and prepared) else {}
-        return self._result(call_id, prepared, ml_scores)
+        return self._result(call_id, prepared, ml_scores, meta)
 
     def audit_many(self, calls: list[Any], batch_size: int = 256) -> list[AuditResult]:
         """Audit many calls; ML scoring is batched for throughput. Output order
@@ -114,8 +133,8 @@ class AuditEngine:
             batch = [self._prepare(c, start + i) for i, c in enumerate(calls[start:start + batch_size])]
             scores: list[dict[str, TypeScore]] = [{} for _ in batch]
             if self.model:
-                idx = [k for k, (_, p) in enumerate(batch) if p]
+                idx = [k for k, (_, p, _) in enumerate(batch) if p]
                 for k, s in zip(idx, self.model.score_many([batch[k][1] for k in idx])):
                     scores[k] = s
-            results += [self._result(cid, p, s) for (cid, p), s in zip(batch, scores)]
+            results += [self._result(cid, p, s, m) for (cid, p, m), s in zip(batch, scores)]
         return results
