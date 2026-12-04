@@ -54,9 +54,35 @@ def load_verdicts(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+SEVERITIES = ("critical", "high", "medium")
+
+
 def flagged_rows(verdicts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """One table row per call: id, verdict, types, risk, number of flags."""
-    return [{"call_id": v["call_id"], "verdict": v["verdict"],
+    """One table row per call: id, verdict, severity, types, risk, number of flags."""
+    return [{"call_id": v["call_id"], "verdict": v["verdict"], "severity": v.get("severity") or "",
              "types": ", ".join(sorted({x["type"] for x in v["violations"]})),
              "layers": ", ".join(sorted({x["layer"] for x in v["violations"]})),
              "ml_risk_score": v["ml_risk_score"], "flags": len(v["violations"])} for v in verdicts]
+
+
+def filter_rows(rows: list[dict[str, Any]], verdicts: list[str], types: list[str],
+                severities: list[str]) -> list[dict[str, Any]]:
+    """Rows matching the verdict filter, any of the types (if given) and any of the severities (if given)."""
+    out = [r for r in rows if r["verdict"] in verdicts]
+    if types:
+        out = [r for r in out if any(t in r["types"].split(", ") for t in types)]
+    if severities:
+        out = [r for r in out if r["severity"] in severities]
+    return out
+
+
+def replay_frames(turns: list[dict[str, Any]], alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Per turn: the turn, alerts that fired on it, and whether the kill switch has fired so far."""
+    frames, stopped = [], False
+    for i, t in enumerate(turns):
+        fired = [a for a in alerts if a["fired_at_turn"] == i]
+        stopped = stopped or any(a["action"] == "stop_call" for a in fired)
+        frames.append({"turn": i, "speaker": t.get("speaker") if isinstance(t, dict) else None,
+                       "text": (t.get("text") if isinstance(t, dict) else str(t)) or "", "alerts": fired,
+                       "stopped": stopped})
+    return frames
