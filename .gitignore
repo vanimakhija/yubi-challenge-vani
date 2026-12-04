@@ -1,0 +1,25 @@
+# Local prompts / notes
+prompt*.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+
+# Generated (regenerate with seed 42)
+data/
+artifacts/
