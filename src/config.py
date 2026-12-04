@@ -46,6 +46,18 @@ class Config:
     def model_path(self) -> Path:
         return self.artifacts_dir / "ml_model.joblib"
 
+    @property
+    def in_dist_path(self) -> Path:
+        return self.data_dir / "transcripts.json"
+
+    @property
+    def ood_path(self) -> Path:
+        return self.data_dir / "ood.json"
+
+    @property
+    def adversarial_path(self) -> Path:
+        return self.data_dir / "adversarial.json"
+
 
 def load_config() -> Config:
     """Build a Config, applying AUDIT_* environment overrides."""
