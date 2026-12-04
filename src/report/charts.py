@@ -95,6 +95,45 @@ def latency_bars(bench: dict[str, Any], path: Path) -> None:
     _save(fig, path)
 
 
+def noise_degradation(noise: dict[str, Any], path: Path) -> None:
+    """Combined P/R/F1 against word error rate, before and after ASR-robust normalisation."""
+    x = [100 * lv["target_wer"] for lv in noise["levels"]]
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    for mode, style, label in (("before", "--", "before fix"), ("after", "-", "after fix")):
+        for metric, color in (("f1", "#55A868"), ("precision", "#4C72B0"), ("recall", "#DD8452")):
+            y = [lv[mode]["overall"][metric] for lv in noise["levels"]]
+            ax.plot(x, y, style, marker="o", color=color, alpha=0.55 if mode == "before" else 1,
+                    label=f"{metric} ({label})")
+    ax.set_xticks(x, [f"{v:.0f}%" for v in x])
+    ax.set_xlabel("simulated ASR word error rate")
+    ax.set_ylabel("combined score (rules + ML)")
+    ax.set_ylim(0, 1.02)
+    ax.set_title(f"ASR noise robustness ({noise['n_calls']} blind out-of-sample calls)")
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=7, ncol=2, loc="lower left")
+    _save(fig, path)
+
+
+def detection_lag(stream: dict[str, Any], dataset: str, path: Path) -> None:
+    """Median / p95 time to detection per violation type, and share of the call left."""
+    per = stream["sets"][dataset]["per_type"]
+    types = [t for t in VIOLATION_TYPES if per[t]["lag_turns"]["n"]]
+    x = np.arange(len(types))
+    fig, (a, b) = plt.subplots(1, 2, figsize=(10, 3.8))
+    a.bar(x - 0.2, [per[t]["lag_turns"]["median"] for t in types], 0.4, label="median", color="#4C72B0")
+    a.bar(x + 0.2, [per[t]["lag_turns"]["p95"] for t in types], 0.4, label="p95", color="#DD8452")
+    a.set_xticks(x, [SHORT[t] for t in types], rotation=20)
+    a.set_ylabel("turns after the violating turn")
+    a.set_title("Time to detection (0 = same turn)")
+    a.legend()
+    b.bar(x, [per[t]["call_remaining_pct"]["median"] for t in types], color="#55A868")
+    b.set_xticks(x, [SHORT[t] for t in types], rotation=20)
+    b.set_ylabel("% of call still to come (median)")
+    b.set_title("Call remaining when the alert fires")
+    fig.suptitle(f"Streaming audit: {dataset}", fontsize=10)
+    _save(fig, path)
+
+
 def _save(fig: Any, path: Path) -> None:
     fig.tight_layout()
     fig.savefig(path, dpi=110)

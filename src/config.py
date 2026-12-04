@@ -40,7 +40,7 @@ class Config:
     test_fraction: float = 0.25            # in-distribution held-out share
     dev_ood_val_fraction: float = 0.5      # dev-OOD share kept for validation (rest is training)
 
-    n_noise_calls: int = 1000              # blind-set calls used for the ASR-noise sweep
+    n_noise_calls: int = 500               # blind-set calls used for the ASR-noise sweep
     noise_levels: str = "0,0.05,0.10,0.20" # word error rates for the sweep
     noise_seed: int = 99
 
