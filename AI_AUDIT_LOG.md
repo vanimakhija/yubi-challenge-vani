@@ -111,3 +111,15 @@ found during this build, with how it was caught and fixed.
   heads, plus a batched `score_many`. Result: 9.9 ms p50 single-call, ~240 calls/s
   batched. A Hypothesis test proves batched output == single-call output for every
   batch size.
+
+## 12. A Docker speed-up that made the run slower
+- **What was wrong:** to get under the 3-minute budget (first from-scratch attempt:
+  build 143 s + run 46 s = 189 s), I added `pip install --no-compile`. The build fell
+  to 105 s, but the run rose to 76 s (total 181 s). The image sets
+  `PYTHONDONTWRITEBYTECODE=1`, so the main process *and each of the 8 spawned
+  benchmark workers* recompiled scikit-learn/scipy from source on every import.
+- **How found:** comparing per-phase timings across the two from-scratch runs.
+- **Fix:** keep `--no-compile`, then run a warm-up import in the build step that
+  byte-compiles only the modules the pipeline uses. Result: build 104 s + run 44 s
+  = **148 s**. While doing this, a second scripted Dockerfile edit was mangled by
+  shell/Python escaping (same root cause as #10), so I switched to whole-file writes.

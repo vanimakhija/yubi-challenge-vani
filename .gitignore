@@ -23,3 +23,4 @@ Thumbs.db
 # Generated (regenerate with seed 42)
 data/
 artifacts/
+.hypothesis/

@@ -1,11 +1,11 @@
 {
- "total_s": 69.68163889995776,
+ "total_s": 37.41906730399933,
  "timings_s": {
-  "generate": 4.29,
-  "train": 10.11,
-  "audit": 17.66,
-  "evaluate": 0.26,
-  "benchmark": 37.18
+  "generate": 2.09,
+  "train": 7.09,
+  "audit": 7.63,
+  "evaluate": 0.05,
+  "benchmark": 20.49
  },
  "config": {
   "ml_violation_threshold": 0.8,
