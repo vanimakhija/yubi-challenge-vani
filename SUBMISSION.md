@@ -59,8 +59,8 @@ and p95 of **0 turns**, with 53% of the call still ahead at the median alert (p9
 | F1 | 0.853 → 0.875 | 0.754 → 0.788 | 0.611 → 0.665 |
 
 Latency p50 is 8.5 ms; 957 calls/s with 8 processes, so 100,000 calls/day take 1.7 minutes. The
-Docker run takes 49–69 s. On this evening's network, the from-scratch build took 166 s (122 s of
-it was PyPI download), so the total was 231 s.
+Docker pipeline run takes ~35–50 s; from-scratch build time depends mainly on network download
+of Python packages.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 1M calls/day averages 11.6 calls/s; one 8-core box covers a 10× peak. The real bottlenecks are

@@ -67,7 +67,7 @@ Verdict format:
 docker build -t yubi-safety-audit . && docker run --rm -v "${PWD}/reports:/app/reports" yubi-safety-audit
 ```
 
-This generates the data, trains the model, evaluates, replays every call in streaming mode, runs the ASR-noise sweep, benchmarks and writes `reports/`. The run takes 49–69 s. The build is download-bound: from scratch it took 166 s on a slow network (122 s of PyPI downloads), so the total was 231 s. Details are in `reports/docker_timing.md`.
+This generates the data, trains the model, evaluates, replays every call in streaming mode, runs the ASR-noise sweep, benchmarks and writes `reports/`. The pipeline run takes ~35–50 s; from-scratch build time depends mainly on network download of Python packages. Details are in `reports/docker_timing.md`.
 `${PWD}` works in PowerShell and bash. With make: `make run`.
 
 Run the tests inside the image:

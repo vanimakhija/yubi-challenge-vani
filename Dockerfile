@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Two targets:
 #   pipeline (default, last stage): generate -> train -> evaluate -> benchmark -> report
 #   dashboard: same plus Streamlit (docker build --target dashboard ...)
@@ -14,14 +13,14 @@ COPY requirements.txt .
 # --no-compile skips byte-compiling ~10k files the pipeline never imports (tests,
 # docs, unused submodules). The warm-up import then compiles only what is used,
 # so the pipeline and its spawned benchmark workers start fast.
-RUN pip install --no-compile -r requirements.txt \
+RUN pip install --no-cache-dir --no-compile -r requirements.txt \
  && PYTHONDONTWRITEBYTECODE= python -c "import numpy, scipy.sparse, sklearn.linear_model, sklearn.feature_extraction.text, sklearn.pipeline, sklearn.calibration, sklearn.metrics, joblib, matplotlib.pyplot, hypothesis, pytest, yaml, jsonschema; from faker import Faker; Faker('en_IN').name()"
 RUN useradd --create-home appuser
 
 
 FROM base AS dashboard
 COPY requirements-dashboard.txt .
-RUN pip install --no-compile -r requirements-dashboard.txt
+RUN pip install --no-cache-dir --no-compile -r requirements-dashboard.txt
 COPY policies/ policies/
 COPY src/ src/
 COPY tests/ tests/
