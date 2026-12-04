@@ -140,7 +140,7 @@ rules:
     description: >-
       Bot speaks a full account number: 11+ digits in a sentence that reads as speech, or 9-10
       digits next to the word "account".
-    params: {min_digits: 11, context_min_digits: 9, min_words_without_context: 0}
+    params: {min_digits: 11, context_min_digits: 9, min_words_without_context: 3}
     regulatory_basis: >-
       Digital Personal Data Protection Act, 2023; RBI Fair Practices Code expectations on
       confidentiality of customer information.

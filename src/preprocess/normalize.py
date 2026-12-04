@@ -8,6 +8,8 @@ Steps:
    zero-width characters removed.
 2. Lowercase. "₹" becomes "rs". Thousands separators inside numbers are dropped.
 3. Punctuation and hyphens become spaces (apostrophes are kept).
+3b. ASR repairs (src/preprocess/robust.py): fillers dropped, near-miss policy keywords
+    fixed, digit sound-alikes inside spoken numbers fixed.
 4. Spoken numbers become digits: digit-by-digit ("four four one seven",
    "double four", "chaar ek") and cardinals ("twelve thousand four hundred and
    fifty", "barah hazaar chaar sau pachaas").
@@ -21,6 +23,7 @@ import re
 import unicodedata
 
 from .lexicon import AMBIGUOUS, EN_TENS, EN_UNITS, MULTIPLIERS, REPEATERS, is_number_word, word_value
+from .robust import repair_tokens
 
 _ZERO_WIDTH = dict.fromkeys(map(ord, "​‌‍⁠﻿­"), None)
 _QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "₹": " rs "})
@@ -150,7 +153,7 @@ def merge_digit_groups(tokens: list[str]) -> list[str]:
 
 def normalize(text: str) -> str:
     """Full normalisation pipeline; see module docstring."""
-    tokens = clean(text).split()
+    tokens = repair_tokens(clean(text).split())
     return " ".join(merge_digit_groups(fix_digit_lookalikes(words_to_digits(tokens))))
 
 

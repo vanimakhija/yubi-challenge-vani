@@ -26,7 +26,8 @@ def _first_position(turns: list[PreparedTurn], pattern) -> tuple[int, int, int, 
     return None
 
 
-_WORD = re.compile(r"\b[a-z]{2,}\b")
+# A word is 2-20 letters: a 6,000-letter token ("xxxx...") is not speech (AI_AUDIT_LOG #14).
+_WORD = re.compile(r"\b[a-z]{2,20}\b")
 
 
 def is_real_speech(turn: PreparedTurn, min_words: int = 3) -> bool:
