@@ -31,6 +31,7 @@ from typing import Any, Iterator
 import numpy as np
 import scipy.sparse as sp
 from scipy.special import expit
+from sklearn.utils.sparsefuncs_fast import inplace_csr_row_normalize_l2
 
 from ..engine import NEEDS_REVIEW, SAFE, VIOLATION, AuditEngine, AuditResult
 from ..engine.engine import ML_RULE_IDS
@@ -59,6 +60,44 @@ class Alert:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def fast_tfidf(vec: Any, texts: list[str]) -> Any:
+    """TfidfVectorizer.transform without sklearn's per-call input validation: the same steps
+    (count with the fitted vocabulary, sublinear tf, idf weighting, in-place l2 row norm) in the
+    same order and dtype, so the output is bit-identical. Per-turn streaming calls transform on
+    one or two sentences, where validation costs more than the work itself."""
+    _, X = vec._count_vocab(texts, fixed_vocab=True)
+    if vec.binary:
+        X.data.fill(1)
+    tfidf = vec._tfidf
+    if tfidf.sublinear_tf:
+        np.log(X.data, X.data)
+        X.data += 1.0
+    if hasattr(tfidf, "idf_"):
+        X.data *= tfidf.idf_[X.indices]
+    if tfidf.norm == "l2":
+        inplace_csr_row_normalize_l2(X)
+    elif tfidf.norm is not None:
+        raise ValueError(f"unsupported norm {tfidf.norm!r}")
+    return X
+
+
+def hstack_rows(parts: list[Any]) -> Any:
+    """Column-wise concatenation of CSR blocks with the same row order of entries as
+    scipy.sparse.hstack (block 1's entries, then block 2's, per row), built directly from the
+    arrays: scipy's general hstack costs more than the scoring for one or two rows."""
+    n_rows = parts[0].shape[0]
+    offsets = np.cumsum([0] + [p.shape[1] for p in parts[:-1]])
+    data, indices, indptr = [], [], [0]
+    for r in range(n_rows):
+        for p, off in zip(parts, offsets):
+            lo, hi = p.indptr[r], p.indptr[r + 1]
+            data.append(p.data[lo:hi])
+            indices.append(p.indices[lo:hi].astype(np.int64) + off)
+        indptr.append(indptr[-1] + sum(int(p.indptr[r + 1] - p.indptr[r]) for p in parts))
+    return sp.csr_array((np.concatenate(data), np.concatenate(indices), np.asarray(indptr, dtype=np.int64)),
+                        shape=(n_rows, int(sum(p.shape[1] for p in parts))))
 
 
 class CallStream:
@@ -207,7 +246,7 @@ class CallStream:
         # per-call validation overhead (a few instances per turn makes that overhead dominate).
         # Bit-identical results are checked by the streaming == batch tests.
         texts = [inst.text for inst in instances]
-        X = sp.hstack([v.transform(texts) for _, v in self.model.vectorizers[unit].transformer_list]).tocsr()
+        X = hstack_rows([fast_tfidf(v, texts) for _, v in self.model.vectorizers[unit].transformer_list])
         out = []
         for vtype, head in self.model.heads.items():
             if UNIT_OF[vtype] != unit:

@@ -164,3 +164,27 @@ def test_time_to_detection_metric(engine):
     m = detection_metrics([call], [{"alerts": [a.to_dict() for a in alerts]}], window=2)
     assert m["alerted_rate"] == 1.0 and m["lag_turns"]["median"] == 0
     assert m["call_remaining_pct"]["median"] == 25.0          # 1 of 4 turns still to come
+
+
+def test_streaming_and_noise_evaluation_report(tmp_path):
+    """The pipeline's evaluation path (in-process when workers=1): stream == batch, plus a noise sweep."""
+    import dataclasses
+    import json
+
+    from src.config import CONFIG
+    from src.report import pool as shared
+    from src.report.streaming import streaming_evaluation
+
+    calls = generate_dataset(n=40, seed=36, bank=BLIND_BANK, hinglish_rate=0.4)["calls"]
+    cfg = dataclasses.replace(CONFIG, benchmark_workers=1, data_dir=tmp_path, n_noise_calls=25)
+    cfg.blind_path.write_text(json.dumps({"calls": calls}), encoding="utf-8")
+    shared.init_worker()
+    batch = shared.ENGINE.audit_many(calls)
+    stream, noise = streaming_evaluation({"blind_ood": calls}, {"blind_ood": batch}, cfg, [0.0, 0.1])
+    assert stream["total_mismatches"] == 0 and stream["total_calls"] == 40
+    s = stream["sets"]["blind_ood"]
+    assert 0 <= s["alerted_rate"] <= 1 and s["lag_turns"]["n"] == s["alerted_mid_call"]
+    assert [lv["target_wer"] for lv in noise["levels"]] == [0.0, 0.1] and noise["n_calls"] == 25
+    assert noise["levels"][0]["measured_wer"] == 0 and noise["levels"][1]["measured_wer"] > 0
+    for lv in noise["levels"]:
+        assert set(lv) == {"target_wer", "measured_wer", "before", "after"}

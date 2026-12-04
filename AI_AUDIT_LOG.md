@@ -186,3 +186,20 @@ found during this build, with how it was caught and fixed.
 - **Fix:** stop the server by the process that owns the port (or the whole process tree), not
   the launcher's PID. Relative before/after comparisons were all made in the same session, so
   they are unaffected. Absolute timings come only from the Docker run.
+
+## 18. The new features broke the 3-minute Docker budget (415 s)
+- **What was wrong:** the first from-scratch Docker run after the upgrade took 299 s to build
+  plus 116 s to run. The build was slow because PyPI downloads ran at about 1.4 MB/s that day
+  (the new packages add only about 1 MB). The run was slow because of my design: the streaming
+  stage took 47 s. Scoring one or two sentences per turn through `TfidfVectorizer.transform`,
+  `scipy.sparse.hstack` and `predict_proba` spent more time in sklearn/scipy input validation
+  than in arithmetic. The noise sweep then ran sequentially, and the benchmark started a second
+  worker pool.
+- **How found:** per-stage timings in the Docker log, then cProfile (`check_array`,
+  `inspect._shadowed_dict` and `_param_validation` at the top).
+- **Fix:**
+  - A validation-free TF-IDF, hstack and logistic-score path with the same arithmetic. It is
+    bit-identical, checked on 6,359 texts and by the stream == batch tests.
+  - One shared process pool for the streaming replay, the noise sweep and the benchmark.
+  - Benchmark sample 1,000 → 600 calls.
+  - Result: streaming replay 4.8× faster per call; the Docker run 116 s → about 48 s.

@@ -9,7 +9,6 @@ Results are extrapolated to the configured daily volume (default 100,000 calls/d
 from __future__ import annotations
 
 import ctypes
-import multiprocessing as mp
 import os
 import platform
 import time
@@ -18,9 +17,6 @@ from typing import Any
 import numpy as np
 
 from ..config import CONFIG, Config
-
-_WORKER_ENGINE = None
-
 
 def machine_specs() -> dict[str, Any]:
     return {"platform": platform.platform(), "machine": platform.machine(),
@@ -59,18 +55,9 @@ def _ram_gb() -> float | None:
     return None
 
 
-def _init_worker() -> None:
-    global _WORKER_ENGINE
-    from ..engine import AuditEngine
-    _WORKER_ENGINE = AuditEngine.from_artifacts()
-
-
 def _audit_chunk(chunk: list[dict[str, Any]]) -> int:
-    return len(_WORKER_ENGINE.audit_many(chunk))
-
-
-def _noop(_: int) -> int:
-    return 0
+    from . import pool as shared
+    return len(shared.ENGINE.audit_many(chunk))
 
 
 def _percentiles(latencies_ms: list[float]) -> dict[str, float]:
@@ -79,7 +66,11 @@ def _percentiles(latencies_ms: list[float]) -> dict[str, float]:
         {"mean": round(float(arr.mean()), 3), "max": round(float(arr.max()), 3)}
 
 
-def run_benchmark(engine: Any, calls: list[dict[str, Any]], cfg: Config = CONFIG) -> dict[str, Any]:
+def run_benchmark(engine: Any, calls: list[dict[str, Any]], cfg: Config = CONFIG, pool: Any = None,
+                  startup_s: float | None = None) -> dict[str, Any]:
+    """`pool` / `startup_s`: an already started shared pool (src/report/pool.py) and the time it
+    took to start; without them the benchmark starts its own pool."""
+    from .pool import start_pool, worker_count
     calls = calls[: cfg.benchmark_calls]
     n = len(calls)
 
@@ -95,15 +86,18 @@ def run_benchmark(engine: Any, calls: list[dict[str, Any]], cfg: Config = CONFIG
     engine.audit_many(calls)
     batch_s = time.perf_counter() - t0
 
-    workers = cfg.benchmark_workers or os.cpu_count() or 1
+    workers = worker_count(cfg)
     chunks = [calls[i:i + 50] for i in range(0, n, 50)]
-    t0 = time.perf_counter()
-    with mp.get_context("spawn").Pool(workers, initializer=_init_worker) as pool:
-        pool.map(_noop, range(workers))          # wait until every worker has loaded the model
-        startup_s = time.perf_counter() - t0
+    own = pool is None
+    if own:
+        pool, startup_s = start_pool(workers)   # returns once every worker has loaded the model
+    try:
         t1 = time.perf_counter()
         done = sum(pool.map(_audit_chunk, chunks))
         multi_s = time.perf_counter() - t1
+    finally:
+        if own:
+            pool.shutdown()
     assert done == n
 
     rates = {"single_sequential": n / single_s, "single_batched": n / batch_s, "multiprocess": n / multi_s}

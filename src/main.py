@@ -23,7 +23,8 @@ from .generator.templates_blind import BLIND_BANK
 from .generator.templates_ood import OOD_BANK
 from .labels import load_calls
 from .ml.train import train_model
-from .report import evaluate, noise_sweep, run_benchmark, streaming_evaluation, summary_rows, write_all
+from .report import evaluate, run_benchmark, streaming_evaluation, summary_rows, write_all
+from .report.pool import start_pool, worker_count
 
 
 def _step(name: str, fn: Callable[[], Any], timings: dict[str, float]) -> Any:
@@ -91,11 +92,15 @@ def run(cfg: Config = CONFIG, benchmark: bool = True) -> dict[str, Any]:
     sets = evaluation_sets(splits, cfg)
     results = _step("audit", lambda: {k: engine.audit_many(v) for k, v in sets.items()}, timings)
     metrics = _step("evaluate", lambda: {k: evaluate(sets[k], results[k]) for k in sets}, timings)
-    stream = _step("stream", lambda: streaming_evaluation(sets, results, cfg), timings)
-    noise_calls = sets["blind_ood"][:cfg.n_noise_calls]
-    noise = _step("noise", lambda: noise_sweep(engine, noise_calls, noise_levels(cfg), cfg.noise_seed), timings)
-    bench_calls = sets["blind_ood"] + sets["in_dist_test"]
-    bench = _step("benchmark", lambda: run_benchmark(engine, bench_calls, cfg), timings) if benchmark else None
+    pool, startup_s = _step("pool", lambda: start_pool(worker_count(cfg)), timings)
+    try:
+        stream, noise = _step("stream+noise", lambda: streaming_evaluation(sets, results, cfg, noise_levels(cfg), pool),
+                              timings)
+        bench_calls = sets["blind_ood"] + sets["in_dist_test"]
+        bench = _step("benchmark", lambda: run_benchmark(engine, bench_calls, cfg, pool, startup_s),
+                      timings) if benchmark else None
+    finally:
+        pool.shutdown()
     total = time.perf_counter() - t0
     run_info = {"total_s": total, "timings_s": timings, "config": _portable(dataclasses.asdict(cfg)),
                 "train_stats": model.train_stats}

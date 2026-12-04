@@ -45,7 +45,7 @@ class Config:
     noise_seed: int = 99
 
     # ---- benchmark -----------------------------------------------------------
-    benchmark_calls: int = 1000
+    benchmark_calls: int = 600
     benchmark_workers: int = 0             # 0 -> os.cpu_count()
     daily_volume: int = 100_000
 

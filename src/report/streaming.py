@@ -9,14 +9,12 @@ Time to detection, for each gold violation the stream alerted on:
                      of a bad call a kill switch would have prevented.
 
 Replays run in a spawn-based process pool (each worker loads the model once), because streaming
-scores every turn separately and is ~5x more work than a batch audit.
+scores every turn separately and is several times more work than a batch audit. The ASR-noise
+sweep cells run in the same pool, so the workers start only once.
 """
 
 from __future__ import annotations
 
-import os
-from concurrent.futures import ProcessPoolExecutor
-from multiprocessing import get_context
 from typing import Any
 
 import numpy as np
@@ -26,39 +24,51 @@ from ..engine import AuditEngine
 from ..labels import VIOLATION_TYPES, gold_violations
 from ..rules.base import canonical_speaker
 
-_STREAM: Any = None
+from . import pool as shared
 
 
-def _init_worker() -> None:
-    global _STREAM
-    from ..streaming import StreamingAuditor
-    _STREAM = StreamingAuditor(AuditEngine.from_artifacts())
+def _noise_cell(blind_path: str, n_calls: int, wer: float, seed: int, enabled: bool) -> dict[str, Any]:
+    from ..labels import load_calls
+    from .robustness import noise_level
+    return noise_level(shared.ENGINE, load_calls(blind_path)[:n_calls], wer, seed, enabled)
 
 
 def _replay_chunk(chunk: list[tuple[int, Any]]) -> list[dict[str, Any]]:
     out = []
     for index, call in chunk:
-        alerts, result = _STREAM.replay(call, index)
+        alerts, result = shared.STREAM.replay(call, index)
         out.append({"verdict": result.to_verdict(), "alerts": [a.to_dict() for a in alerts]})
     return out
 
 
-def replay_all(calls: list[Any], workers: int) -> list[dict[str, Any]]:
+def replay_all(calls: list[Any], workers: int, noise_jobs: list[tuple] | None = None, pool: Any = None
+               ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Replay every call; also run the noise-sweep cells `noise_jobs` (args for _noise_cell).
+    Uses `pool` (a shared pool from report/pool.py) or, with workers <= 1, this process."""
+    noise_jobs = noise_jobs or []
     indexed = list(enumerate(calls))
-    if workers <= 1:
-        _init_worker()
-        return _replay_chunk(indexed)
+    if pool is None and workers <= 1:
+        shared.init_worker()
+        return _replay_chunk(indexed), [_noise_cell(*job) for job in noise_jobs]
+    own = pool is None
+    if own:
+        pool, _ = shared.start_pool(workers)
     # long calls first, round-robin, so chunks take similar time
     order = sorted(indexed, key=lambda ic: -len(_turns(ic[1])))
-    n_chunks = workers * 4
+    n_chunks = workers * 3
     chunks = [order[k::n_chunks] for k in range(n_chunks)]
-    with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn"), initializer=_init_worker) as pool:
+    try:
+        noise_futures = [pool.submit(_noise_cell, *job) for job in noise_jobs]
         parts = list(pool.map(_replay_chunk, chunks))
+        noise = [f.result() for f in noise_futures]
+    finally:
+        if own:
+            pool.shutdown()
     by_index: dict[int, dict[str, Any]] = {}
     for chunk, part in zip(chunks, parts):
         for (i, _), r in zip(chunk, part):
             by_index[i] = r
-    return [by_index[i] for i in range(len(calls))]
+    return [by_index[i] for i in range(len(calls))], noise
 
 
 def _violation_turn(call: dict[str, Any], v: dict[str, Any], window: int) -> int | None:
@@ -124,11 +134,20 @@ def detection_metrics(calls: list[dict[str, Any]], replays: list[dict[str, Any]]
 
 
 def streaming_evaluation(sets: dict[str, list[dict[str, Any]]], batch: dict[str, list[Any]],
-                         cfg: Config = CONFIG) -> dict[str, Any]:
-    workers = cfg.benchmark_workers or os.cpu_count() or 1
+                         cfg: Config = CONFIG, noise_levels: list[float] | None = None, pool: Any = None
+                         ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """(streaming report, ASR-noise report). Both run in one process pool."""
+    from .robustness import MODES, assemble
+    workers = shared.worker_count(cfg)
     names = list(sets)
     flat = [c for n in names for c in sets[n]]
-    replays = replay_all(flat, workers)
+    levels = noise_levels or []
+    n_noise = min(cfg.n_noise_calls, len(sets.get("blind_ood", [])))
+    jobs = [(str(cfg.blind_path), n_noise, wer, cfg.noise_seed, enabled) for wer in levels for _, enabled in MODES]
+    replays, cells = replay_all(flat, workers, jobs, pool)
+    noise = assemble(n_noise, cfg.noise_seed, levels,
+                     {(wer, mode): cell for (wer, mode), cell in
+                      zip(((w, m) for w in levels for m, _ in MODES), cells)}) if levels else None
     out: dict[str, Any] = {"workers": workers, "sets": {}}
     pos = 0
     for n in names:
@@ -140,4 +159,4 @@ def streaming_evaluation(sets: dict[str, list[dict[str, Any]]], batch: dict[str,
                           **detection_metrics(sets[n], reps, cfg.disclosure_window)}
     out["total_calls"] = len(flat)
     out["total_mismatches"] = sum(s["stream_batch_mismatches"] for s in out["sets"].values())
-    return out
+    return out, noise
