@@ -2,7 +2,7 @@ Submission Header: Problem 4 - AI Voice Agent Safety & Invariant Verification
 Candidate Name: Vani Makhija
 Institution & Roll Identifier: VIT | 23BDS1118
 GitHub Repository Link: https://github.com/vanimakhija/yubi-challenge-vani
-Target Commit Hash: [FILL IN]
+Target Commit Hash: ebef65c6211b9b854cf3189eb4f17d21f8564c46
 
 ## 1. Problem Definition
 AI voice agents make lending and collections calls in India. One bad call can leak
