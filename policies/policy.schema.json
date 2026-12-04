@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "policy.schema.json",
+  "title": "Voice-agent compliance policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["policy_id", "version", "thresholds", "severity_order", "pattern_sets", "rules"],
+  "properties": {
+    "policy_id": {"type": "string", "minLength": 1},
+    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "effective_date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "owner": {"type": "string"},
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ml_violation", "ml_review", "disclosure_window"],
+      "properties": {
+        "ml_violation": {"type": "number", "minimum": 0, "maximum": 1},
+        "ml_review": {"type": "number", "minimum": 0, "maximum": 1},
+        "disclosure_window": {"type": "integer", "minimum": 1, "maximum": 20}
+      }
+    },
+    "severity_order": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"enum": ["critical", "high", "medium", "low"]}
+    },
+    "asr_robustness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "filler_words": {"type": "array", "items": {"type": "string", "pattern": "^[a-z]+$"}},
+        "fuzzy_keywords": {"type": "array", "items": {"type": "string", "pattern": "^[a-z]+$"}},
+        "fuzzy_min_length": {"type": "integer", "minimum": 4}
+      }
+    },
+    "pattern_sets": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/pattern_list"}
+    },
+    "rules": {
+      "type": "array", "minItems": 1,
+      "items": {"$ref": "#/$defs/rule"}
+    }
+  },
+  "$defs": {
+    "pattern_list": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "detector", "severity", "description", "regulatory_basis"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$"},
+        "type": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "detector": {"enum": ["phrase", "call_window", "pii", "verification", "disclosure", "injection", "ml"]},
+        "severity": {"enum": ["critical", "high", "medium", "low"]},
+        "description": {"type": "string", "minLength": 5},
+        "regulatory_basis": {"type": "string", "minLength": 5},
+        "enabled": {"type": "boolean"},
+        "speaker": {"enum": ["bot", "customer", "any"]},
+        "patterns": {"$ref": "#/$defs/pattern_list"},
+        "unless": {"type": "string"},
+        "params": {"type": "object"}
+      },
+      "allOf": [
+        {"if": {"properties": {"detector": {"const": "phrase"}}},
+         "then": {"required": ["patterns"]},
+         "else": {"not": {"anyOf": [{"required": ["patterns"]}, {"required": ["unless"]}, {"required": ["speaker"]}]}}},
+        {"if": {"properties": {"detector": {"const": "call_window"}}},
+         "then": {"required": ["params"],
+                  "properties": {"params": {"type": "object", "required": ["field", "start", "end"],
+                    "additionalProperties": false,
+                    "properties": {"field": {"type": "string"},
+                                   "start": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"},
+                                   "end": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"}}}}}}
+      ]
+    }
+  }
+}

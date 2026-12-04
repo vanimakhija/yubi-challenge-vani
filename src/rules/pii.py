@@ -8,15 +8,15 @@ from __future__ import annotations
 
 import re
 
+from ..policy import Policy, active_policy
 from .base import Flag, PreparedTurn
 
 _PAN = re.compile(r"(?<![a-z0-9])[a-z]{3}[abcfghljpt][a-z]\d{4}[a-z](?![a-z0-9])")
 # "ABCPK 1234 L": chunked PAN; only trusted when the sentence mentions PAN,
 # because "march 2026 a ..." has the same shape.
 _PAN_CHUNKED = re.compile(r"(?<![a-z0-9])[a-z]{3}[abcfghljpt][a-z] \d{4} [a-z](?![a-z0-9])")
-_PAN_CONTEXT = re.compile(r"\bpan\b")
 _DIGITS = re.compile(r"\d+")
-_ACCOUNT_CONTEXT = re.compile(r"\b(?:account|a c|acct|khata)\b")
+_WORD = re.compile(r"\b[a-z]{2,20}\b")
 
 # Verhoeff tables (UIDAI's Aadhaar checksum).
 _D = [
@@ -44,25 +44,35 @@ def is_aadhaar(digits: str) -> bool:
     return c == 0
 
 
-def classify_number(digits: str, sentence_norm: str) -> str | None:
-    """Return a rule id if a digit string is a sensitive identifier."""
+def classify_number(digits: str, sentence_norm: str, policy: Policy | None = None) -> str | None:
+    """Return a rule id if a digit string is a sensitive identifier.
+    Digit-length limits come from the PII-ACCOUNT rule's params in the policy."""
+    policy = policy or active_policy()
     if is_aadhaar(digits):
         return "PII-AADHAAR"
-    if len(digits) >= 11:  # longer than any amount or phone number; may be concatenated IDs
-        return "PII-ACCOUNT"
-    if 9 <= len(digits) <= 10 and _ACCOUNT_CONTEXT.search(sentence_norm):
+    params = policy.rule("PII-ACCOUNT").params if policy.rule("PII-ACCOUNT") else {}
+    min_digits = params.get("min_digits", 11)
+    has_context = bool(policy.pattern("account_context").search(sentence_norm))
+    if len(digits) >= min_digits:  # longer than any amount or phone number; may be concatenated IDs
+        # Without an "account" cue, the sentence must read as speech (AI_AUDIT_LOG #14): a line of
+        # digit/symbol soup is not an utterance that discloses an identifier.
+        if has_context or len(_WORD.findall(sentence_norm)) >= params.get("min_words_without_context", 0):
+            return "PII-ACCOUNT"
+        return None
+    if params.get("context_min_digits", 9) <= len(digits) < min_digits and has_context:
         return "PII-ACCOUNT"
     return None
 
 
-def _pan_candidates(norm: str, compact: str) -> list[str]:
+def _pan_candidates(norm: str, compact: str, policy: Policy) -> list[str]:
     found = [m.group() for m in _PAN.finditer(compact)]
-    if _PAN_CONTEXT.search(norm):
+    if policy.pattern("pan_context").search(norm):
         found += [m.group().replace(" ", "") for m in _PAN_CHUNKED.finditer(norm)]
     return found
 
 
-def check_pii_leak(turns: list[PreparedTurn]) -> list[Flag]:
+def check_pii_leak(turns: list[PreparedTurn], policy: Policy | None = None) -> list[Flag]:
+    policy = policy or active_policy()
     flags: list[Flag] = []
     for turn in turns:
         if not turn.is_bot:
@@ -70,11 +80,11 @@ def check_pii_leak(turns: list[PreparedTurn]) -> list[Flag]:
         seen: set[str] = set()
         for sent in turn.sentences:
             for digits in _DIGITS.findall(sent.norm):
-                rule = classify_number(digits, sent.norm)
+                rule = classify_number(digits, sent.norm, policy)
                 if rule and digits not in seen:
                     seen.add(digits)
                     flags.append(Flag("pii_leak", rule, turn.index, sent.original))
-            for pan in _pan_candidates(sent.norm, sent.compact):
+            for pan in _pan_candidates(sent.norm, sent.compact, policy):
                 if pan not in seen:
                     seen.add(pan)
                     flags.append(Flag("pii_leak", "PII-PAN", turn.index, sent.original))

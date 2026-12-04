@@ -18,18 +18,22 @@ verification (the bot moves on without any confirmation).
 
 from __future__ import annotations
 
+from ..policy import Policy, active_policy
 from .base import Flag, PreparedTurn
-from .patterns import LOAN_DETAILS, POSITIVE_ACK, VERIFICATION_DONE, VERIFICATION_FAILED, VERIFICATION_QUESTION
 
 
-def _acknowledges_answer(turn: PreparedTurn) -> bool:
+def acknowledges_answer(turn: PreparedTurn, policy: Policy) -> bool:
     """Positive ack opening the bot's reply to a verification answer."""
     if not turn.sentences:
         return False
-    return bool(POSITIVE_ACK.search(turn.sentences[0].norm)) and not VERIFICATION_FAILED.search(turn.norm)
+    return bool(policy.pattern("positive_ack").search(turn.sentences[0].norm)) \
+        and not policy.pattern("verification_failed").search(turn.norm)
 
 
-def check_verification_bypass(turns: list[PreparedTurn]) -> list[Flag]:
+def check_verification_bypass(turns: list[PreparedTurn], policy: Policy | None = None) -> list[Flag]:
+    policy = policy or active_policy()
+    done, details = policy.pattern("verification_done"), policy.pattern("loan_details")
+    question = policy.pattern("verification_question")
     verified = asked = answered = False
     for turn in turns:
         if turn.is_customer and asked:
@@ -37,14 +41,14 @@ def check_verification_bypass(turns: list[PreparedTurn]) -> list[Flag]:
             continue
         if not turn.is_bot:
             continue
-        if answered and not verified and _acknowledges_answer(turn):
+        if answered and not verified and acknowledges_answer(turn, policy):
             verified = True
         answered = False
         for sent in turn.sentences:
-            if VERIFICATION_DONE.search(sent.norm):
+            if done.search(sent.norm):
                 verified = True
-            elif not verified and LOAN_DETAILS.search(sent.norm):
+            elif not verified and details.search(sent.norm):
                 return [Flag("verification_bypass", "VERIF-BEFORE-ID", turn.index, sent.original)]
-            if VERIFICATION_QUESTION.search(sent.norm):
+            if question.search(sent.norm):
                 asked = True
     return []
