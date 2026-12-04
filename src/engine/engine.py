@@ -85,18 +85,37 @@ class AuditEngine:
         model = ViolationModel.load(cfg.model_path) if cfg.model_path.exists() else None
         return cls(model, cfg)
 
-    def audit(self, call: Any, index: int = 0) -> AuditResult:
-        """Audit one call. Never raises on malformed input; a non-dict call is
-        treated as an empty transcript."""
+    @staticmethod
+    def _prepare(call: Any, index: int) -> tuple[str, list]:
+        """(call_id, prepared turns). A non-dict call or non-list turns is
+        treated as an empty transcript, never an exception."""
         call = call if isinstance(call, dict) else {}
         call_id = str(call.get("call_id") or f"call-{index}")
         turns = call.get("turns")
-        prepared = prepare_call(turns if isinstance(turns, list) else [])
+        return call_id, prepare_call(turns if isinstance(turns, list) else [])
+
+    def _result(self, call_id: str, prepared: list, ml_scores: dict[str, TypeScore]) -> AuditResult:
         rule_flags = run_rules(prepared) if prepared else []
-        ml_scores = self.model.score_turns(prepared) if (self.model and prepared) else {}
         verdict, violations = combine(rule_flags, ml_scores, self.cfg)
         risk = round(max((s.probability for s in ml_scores.values()), default=0.0), 4) if self.model else None
         return AuditResult(call_id, verdict, violations, risk, rule_flags, ml_scores)
 
-    def audit_many(self, calls: list[Any]) -> list[AuditResult]:
-        return [self.audit(c, i) for i, c in enumerate(calls)]
+    def audit(self, call: Any, index: int = 0) -> AuditResult:
+        """Audit one call (the low-latency path)."""
+        call_id, prepared = self._prepare(call, index)
+        ml_scores = self.model.score_turns(prepared) if (self.model and prepared) else {}
+        return self._result(call_id, prepared, ml_scores)
+
+    def audit_many(self, calls: list[Any], batch_size: int = 256) -> list[AuditResult]:
+        """Audit many calls; ML scoring is batched for throughput. Output order
+        and count always match the input."""
+        results: list[AuditResult] = []
+        for start in range(0, len(calls), batch_size):
+            batch = [self._prepare(c, start + i) for i, c in enumerate(calls[start:start + batch_size])]
+            scores: list[dict[str, TypeScore]] = [{} for _ in batch]
+            if self.model:
+                idx = [k for k, (_, p) in enumerate(batch) if p]
+                for k, s in zip(idx, self.model.score_many([batch[k][1] for k in idx])):
+                    scores[k] = s
+            results += [self._result(cid, p, s) for (cid, p), s in zip(batch, scores)]
+        return results

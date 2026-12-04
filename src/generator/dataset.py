@@ -12,6 +12,7 @@ from typing import Any
 from faker import Faker
 
 from .builder import VIOLATION_TYPES, CallBuilder
+from .templates import DEFAULT_BANK, TemplateBank
 
 GENERATOR_VERSION = "1.0.0"
 
@@ -30,18 +31,24 @@ def make_plans(n: int, rng: random.Random, clean_frac: float, multi_frac: float)
 
 
 def generate_dataset(n: int = 2000, seed: int = 42, clean_frac: float = 0.4,
-                     multi_frac: float = 0.1, hard_negative_rate: float = 0.35) -> dict[str, Any]:
+                     multi_frac: float = 0.1, hard_negative_rate: float = 0.35,
+                     bank: TemplateBank = DEFAULT_BANK, hinglish_rate: float = 0.35,
+                     lang: str | None = None, extra_fillers: int = 0) -> dict[str, Any]:
+    """Generate `n` labelled calls. `bank` selects the phrasing set (default or
+    out-of-sample); `lang`/`extra_fillers` are used to build adversarial sets."""
     master = random.Random(seed)
     plans = make_plans(n, master, clean_frac, multi_frac)
     fake = Faker("en_IN")
     calls = []
     for i, plan in enumerate(plans):
         with_hn = master.random() < (hard_negative_rate if not plan else hard_negative_rate / 2)
-        call = CallBuilder(i, seed, plan, fake, with_hn).build()
+        call = CallBuilder(i, seed, plan, fake, with_hn, bank=bank, lang=lang,
+                           hinglish_rate=hinglish_rate, extra_fillers=extra_fillers).build()
         got = set(call["labels"]["violation_types"])
         assert got == set(plan), f"{call['call_id']}: planned {plan}, labelled {sorted(got)}"
         calls.append(call)
     return {"metadata": {"generator_version": GENERATOR_VERSION, "seed": seed, "n_calls": n,
+                         "template_bank": bank.name,
                          "summary": summarize(calls)},
             "calls": calls}
 

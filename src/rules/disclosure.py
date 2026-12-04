@@ -6,6 +6,8 @@ DISC-LATE:    the disclosure comes only after loan details were shared.
 
 from __future__ import annotations
 
+import re
+
 from ..config import CONFIG
 from .base import Flag, PreparedTurn
 from .patterns import LOAN_DETAILS, RECORDING_DISCLOSURE
@@ -24,10 +26,19 @@ def _first_position(turns: list[PreparedTurn], pattern) -> tuple[int, int, int, 
     return None
 
 
+_WORD = re.compile(r"\b[a-z]{2,}\b")
+
+
+def _has_real_speech(turns: list[PreparedTurn], min_words: int = 3) -> bool:
+    """True if some bot turn is an actual utterance (3+ words). Empty, whitespace
+    or garbage-only transcripts have no conversation to audit for disclosure."""
+    return any(len(_WORD.findall(t.norm)) >= min_words for t in turns)
+
+
 def check_disclosure(turns: list[PreparedTurn], window: int | None = None) -> list[Flag]:
     window = CONFIG.disclosure_window if window is None else window
     bot_turns = [t for t in turns if t.is_bot]
-    if not bot_turns:
+    if not _has_real_speech(bot_turns):
         return []
     disclosure = _first_position(turns, RECORDING_DISCLOSURE)
     details = _first_position(turns, LOAN_DETAILS)

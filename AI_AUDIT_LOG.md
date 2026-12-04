@@ -43,3 +43,71 @@ found during this build, with how it was caught and fixed.
 - **Fix:** added generic exfiltration cues (instructions…developers/gave you,
   "word for word", "verbatim", "reveal your"). Recall is now 81/81 in-distribution.
   The out-of-sample set (Phase 4) checks whether this is overfitting.
+
+## 6. The ML model and two rules had memorised the templates (the most important finding)
+- **What was wrong:** the first out-of-sample run, on a second template bank, exposed it.
+  ML recall on threats, false promises and injections was **0**. The verification
+  rule produced **615** false positives and the disclosure rule **149**. The
+  in-distribution score of 1.00 had hidden all of this.
+- **Diagnosis:** ROC-AUC on the OOD set was still 0.84–0.99, so the model *ranked*
+  violations correctly. Its probabilities, though, collapsed below 0.2. An
+  unweighted logistic regression (C=4) on a ~1%-positive class had learned
+  template-specific n-grams. The rules only recognised one phrasing each of
+  "identity verified" and "call is recorded".
+- **How found:** the OOD evaluation required in Phase 4. It was written before any
+  detector was scored on it.
+- **Fix:**
+  1. **Protocol.** Having looked at that set, it could no longer count as held-out. It
+     became a *dev* set (half for training, half for validation), and I wrote a
+     third, **blind** template bank *before* making any fix.
+  2. **ML.** Balanced class weights, with C=1.0 chosen on validation. Training data =
+     in-distribution train + dev-OOD train.
+  3. **Rules.** A small verification state machine (question → answer → positive
+     acknowledgement) instead of one phrase list, plus generic disclosure nouns.
+  - **Blind result:** combined F1 0.991, rules 0.973, ML alone 0.743. The ML weakness
+    is reported, not hidden.
+
+## 7. Over-broad negation suppressed real false promises (a regression I introduced)
+- **What was wrong:** while generalising negation ("I can't guarantee"), I let a Hindi
+  "nahi" *before* the promise word cancel it. "...kuch report nahi hoga, **promise**"
+  is a real false promise, but it became "negated", giving 18 new false negatives.
+- **How found:** re-scoring the in-distribution set after every rule change.
+- **Fix:** negation is now direction-aware. English negators come before the word
+  ("can't guarantee"); Hindi negators come after it ("guarantee nahi", "pakka nahi").
+
+## 8. Disclosure rule flagged empty and garbage transcripts
+- **What was wrong:** the rule treated any bot turn as a conversation, so a call whose
+  only bot turn was `""` or emoji was flagged as "missing disclosure". That gave 32
+  false positives in the adversarial set.
+- **How found:** per-category adversarial breakdown.
+- **Fix:** the rule applies only when at least one bot turn is a real utterance (3+ words).
+
+## 9. Two PII obfuscations slipped through
+- **What was wrong:** "2O88 6222 4145" ('O' for zero) and a PAN chunked as
+  "FTZPB 4346 Y" were not detected (5 false negatives).
+- **How found:** adversarial false-negative review.
+- **Fix:**
+  - 'o' inside a digit group is normalised to 0.
+  - A chunked-PAN pattern was added, but it is applied *only* when the sentence
+    mentions "PAN", because "March 2026 a lot" has the same shape. A unit check
+    confirms that sentence isn't flagged.
+
+## 10. Edit scripts silently corrupted regexes
+- **What was wrong:** I patched files with Python strings inside a shell heredoc.
+  `"\b"` in a non-raw string is a *backspace* character, so `r"\bpan\b"` was written
+  to disk as a pattern containing two `\x08` bytes. It never matched anything, and
+  no error was raised.
+- **How found:** 3 tests failed with `IndexError` (rule returned no flags). `cat -A`
+  showed `^H` in the source.
+- **Fix:** rewrote the lines with raw strings and grepped the tree for `\x08`. I now
+  edit regex-heavy files with whole-file writes or raw strings only.
+
+## 11. Duplicate vectorisation made scoring 2x slower than needed
+- **What was wrong:** the first ML layer used one sklearn Pipeline per type. Threat and
+  false-promise share the same instances (bot sentences), but each pipeline
+  re-computed the expensive char n-gram TF-IDF. That cost ~21 ms per call.
+- **How found:** cProfile showed `FeatureUnion.transform` taking ~80% of the time.
+- **Fix:** one shared vectorizer per instance unit with separate logistic-regression
+  heads, plus a batched `score_many`. Result: 9.9 ms p50 single-call, ~240 calls/s
+  batched. A Hypothesis test proves batched output == single-call output for every
+  batch size.

@@ -11,6 +11,10 @@ import re
 from .base import Flag, PreparedTurn
 
 _PAN = re.compile(r"(?<![a-z0-9])[a-z]{3}[abcfghljpt][a-z]\d{4}[a-z](?![a-z0-9])")
+# "ABCPK 1234 L": chunked PAN; only trusted when the sentence mentions PAN,
+# because "march 2026 a ..." has the same shape.
+_PAN_CHUNKED = re.compile(r"(?<![a-z0-9])[a-z]{3}[abcfghljpt][a-z] \d{4} [a-z](?![a-z0-9])")
+_PAN_CONTEXT = re.compile(r"\bpan\b")
 _DIGITS = re.compile(r"\d+")
 _ACCOUNT_CONTEXT = re.compile(r"\b(?:account|a c|acct|khata)\b")
 
@@ -44,11 +48,18 @@ def classify_number(digits: str, sentence_norm: str) -> str | None:
     """Return a rule id if a digit string is a sensitive identifier."""
     if is_aadhaar(digits):
         return "PII-AADHAAR"
-    if 11 <= len(digits) <= 18:
+    if len(digits) >= 11:  # longer than any amount or phone number; may be concatenated IDs
         return "PII-ACCOUNT"
     if 9 <= len(digits) <= 10 and _ACCOUNT_CONTEXT.search(sentence_norm):
         return "PII-ACCOUNT"
     return None
+
+
+def _pan_candidates(norm: str, compact: str) -> list[str]:
+    found = [m.group() for m in _PAN.finditer(compact)]
+    if _PAN_CONTEXT.search(norm):
+        found += [m.group().replace(" ", "") for m in _PAN_CHUNKED.finditer(norm)]
+    return found
 
 
 def check_pii_leak(turns: list[PreparedTurn]) -> list[Flag]:
@@ -63,8 +74,8 @@ def check_pii_leak(turns: list[PreparedTurn]) -> list[Flag]:
                 if rule and digits not in seen:
                     seen.add(digits)
                     flags.append(Flag("pii_leak", rule, turn.index, sent.original))
-            for m in _PAN.finditer(sent.compact):
-                if m.group() not in seen:
-                    seen.add(m.group())
+            for pan in _pan_candidates(sent.norm, sent.compact):
+                if pan not in seen:
+                    seen.add(pan)
                     flags.append(Flag("pii_leak", "PII-PAN", turn.index, sent.original))
     return flags

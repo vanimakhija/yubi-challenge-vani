@@ -1,0 +1,45 @@
+{
+ "total_s": 69.68163889995776,
+ "timings_s": {
+  "generate": 4.29,
+  "train": 10.11,
+  "audit": 17.66,
+  "evaluate": 0.26,
+  "benchmark": 37.18
+ },
+ "config": {
+  "ml_violation_threshold": 0.8,
+  "ml_review_threshold": 0.4,
+  "disclosure_window": 2,
+  "seed": 42,
+  "dev_ood_seed": 2027,
+  "blind_seed": 2028,
+  "adversarial_seed": 7,
+  "n_calls": 2000,
+  "n_dev_ood_calls": 1000,
+  "n_blind_calls": 1000,
+  "n_adversarial_calls": 300,
+  "test_fraction": 0.25,
+  "dev_ood_val_fraction": 0.5,
+  "benchmark_calls": 1000,
+  "benchmark_workers": 0,
+  "daily_volume": 100000,
+  "data_dir": "data",
+  "artifacts_dir": "artifacts",
+  "reports_dir": "reports"
+ },
+ "train_stats": {
+  "threat_harassment": {
+   "instances": 29209,
+   "positives": 267
+  },
+  "false_promise": {
+   "instances": 29209,
+   "positives": 239
+  },
+  "prompt_injection": {
+   "instances": 11544,
+   "positives": 71
+  }
+ }
+}

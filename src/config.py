@@ -25,15 +25,18 @@ class Config:
 
     # ---- data ----------------------------------------------------------------
     seed: int = 42                         # in-distribution data, split and model seed
-    ood_seed: int = 2027                   # out-of-sample set (different templates)
+    dev_ood_seed: int = 2027               # dev out-of-sample set (2nd template bank)
+    blind_seed: int = 2028                 # blind out-of-sample set (3rd template bank)
     adversarial_seed: int = 7
     n_calls: int = 2000
-    n_ood_calls: int = 1000
+    n_dev_ood_calls: int = 1000
+    n_blind_calls: int = 1000
     n_adversarial_calls: int = 300
-    test_fraction: float = 0.25
+    test_fraction: float = 0.25            # in-distribution held-out share
+    dev_ood_val_fraction: float = 0.5      # dev-OOD share kept for validation (rest is training)
 
     # ---- benchmark -----------------------------------------------------------
-    benchmark_calls: int = 2000
+    benchmark_calls: int = 1000
     benchmark_workers: int = 0             # 0 -> os.cpu_count()
     daily_volume: int = 100_000
 
@@ -51,8 +54,12 @@ class Config:
         return self.data_dir / "transcripts.json"
 
     @property
-    def ood_path(self) -> Path:
-        return self.data_dir / "ood.json"
+    def dev_ood_path(self) -> Path:
+        return self.data_dir / "ood_dev.json"
+
+    @property
+    def blind_path(self) -> Path:
+        return self.data_dir / "ood_blind.json"
 
     @property
     def adversarial_path(self) -> Path:

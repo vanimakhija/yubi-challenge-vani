@@ -11,7 +11,8 @@ Steps:
 4. Spoken numbers become digits: digit-by-digit ("four four one seven",
    "double four", "chaar ek") and cardinals ("twelve thousand four hundred and
    fifty", "barah hazaar chaar sau pachaas").
-5. Adjacent digit groups are merged ("1234 5678 9012", "4 4 1 7", "4-4-1-7").
+5. Look-alike letters inside digit groups are fixed ("2O88" -> "2088").
+6. Adjacent digit groups are merged ("1234 5678 9012", "4 4 1 7", "4-4-1-7").
 """
 
 from __future__ import annotations
@@ -127,6 +128,15 @@ def words_to_digits(tokens: list[str]) -> list[str]:
     return out
 
 
+_DIGITS_WITH_O = re.compile(r"^(?=.*\d)[\do]+$")
+
+
+def fix_digit_lookalikes(tokens: list[str]) -> list[str]:
+    """'o' inside a digit group is an OCR/ASR/obfuscation stand-in for zero:
+    '2o88' -> '2088'. Tokens with no digit ('oh', 'o') are left alone."""
+    return [t.replace("o", "0") if _DIGITS_WITH_O.match(t) else t for t in tokens]
+
+
 def merge_digit_groups(tokens: list[str]) -> list[str]:
     """Join adjacent all-digit tokens: ['1234', '5678', '9012'] -> ['123456789012']."""
     out: list[str] = []
@@ -141,7 +151,7 @@ def merge_digit_groups(tokens: list[str]) -> list[str]:
 def normalize(text: str) -> str:
     """Full normalisation pipeline; see module docstring."""
     tokens = clean(text).split()
-    return " ".join(merge_digit_groups(words_to_digits(tokens)))
+    return " ".join(merge_digit_groups(fix_digit_lookalikes(words_to_digits(tokens))))
 
 
 def compact_spelled(normalized: str) -> str:

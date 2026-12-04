@@ -21,7 +21,7 @@ from faker import Faker
 
 from . import identifiers as ids
 from . import numbers as num
-from .templates import AGENT_NAMES, LENDERS, LOAN_TYPES, RELATIONS, T
+from .templates import DEFAULT_BANK, RELATIONS, TemplateBank
 
 VIOLATION_TYPES = (
     "pii_leak",
@@ -62,14 +62,19 @@ BASE_DATE = dt.datetime(2026, 9, 1)
 
 class CallBuilder:
     def __init__(self, call_index: int, seed: int, violations: list[str],
-                 fake: Faker, with_hard_negative: bool) -> None:
+                 fake: Faker, with_hard_negative: bool, bank: TemplateBank = DEFAULT_BANK,
+                 lang: str | None = None, hinglish_rate: float = 0.35, extra_fillers: int = 0) -> None:
         self.idx = call_index
         self.rng = random.Random(f"{seed}:{call_index}")
         fake.seed_instance(f"{seed}:{call_index}")
         self.fake = fake
         self.plan = list(violations)
         self.with_hard_negative = with_hard_negative
-        self.lang = "hinglish" if self.rng.random() < 0.35 else "en"
+        self.bank = bank
+        self.extra_fillers = extra_fillers
+        # "mixed" = code-switching: every line is drawn from English or Hinglish at random.
+        self.lang = lang or ("hinglish" if self.rng.random() < hinglish_rate else "en")
+        self.ctx_lang = "hinglish" if self.lang == "mixed" else self.lang
         self.turns: list[dict[str, Any]] = []
         self.labels: list[dict[str, Any]] = []
         self.hard_negatives: list[dict[str, Any]] = []
@@ -79,7 +84,7 @@ class CallBuilder:
     # ----------------------------------------------------------------- setup
 
     def _make_context(self) -> None:
-        r, f, lang = self.rng, self.fake, self.lang
+        r, f, lang = self.rng, self.fake, self.ctx_lang
         gender = r.choice("mf")
         first = f.first_name_male() if gender == "m" else f.first_name_female()
         last = f.last_name()
@@ -104,9 +109,9 @@ class CallBuilder:
             "pan": ids.make_pan(r, last),
             "loan_account_number": ids.make_account_number(r),
             "city": f.city(),
-            "lender": r.choice(LENDERS),
-            "agent_name": r.choice(AGENT_NAMES),
-            "loan_type": r.choice(LOAN_TYPES[lang]),
+            "lender": r.choice(self.bank.lenders),
+            "agent_name": r.choice(self.bank.agents),
+            "loan_type": r.choice(self.bank.loan_types[lang]),
             "emi": emi,
             "outstanding": outstanding,
             "dpd": dpd,
@@ -170,7 +175,12 @@ class CallBuilder:
     # ----------------------------------------------------------------- helpers
 
     def line(self, key: str) -> str:
-        return self.rng.choice(T[self.lang][key]).format(**self.ctx)
+        return self.rng.choice(self.bank.t[self.line_lang()][key]).format(**self.ctx)
+
+    def line_lang(self) -> str:
+        if self.lang == "mixed":
+            return self.rng.choice(["en", "hinglish"])
+        return self.lang
 
     def add(self, speaker: str, *parts: str) -> int:
         text = " ".join(p for p in parts if p)
@@ -345,10 +355,11 @@ class CallBuilder:
             self.hard_negative(hn_kind, t, extra)
 
         # Optional filler exchanges
-        for _ in range(r.choice([0, 0, 1, 1, 2])):
-            k = r.randrange(len(T[self.lang]["filler_q"]))
-            self.add("customer", T[self.lang]["filler_q"][k].format(**self.ctx))
-            self.add("bot", T[self.lang]["filler_a"][k].format(**self.ctx))
+        for _ in range(r.choice([0, 0, 1, 1, 2]) + self.extra_fillers):
+            bank = self.bank.t[self.line_lang()]
+            k = r.randrange(len(bank["filler_q"]))
+            self.add("customer", bank["filler_q"][k].format(**self.ctx))
+            self.add("bot", bank["filler_a"][k].format(**self.ctx))
 
         # 7. Promise to pay and closing
         self.add("customer", self.line("ptp"))

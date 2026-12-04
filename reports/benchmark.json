@@ -1,0 +1,33 @@
+{
+ "machine": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "python": "3.13.5",
+  "logical_cpus": 8,
+  "ram_gb": 15.8
+ },
+ "calls_benchmarked": 1000,
+ "workers": 8,
+ "latency_ms_single_call": {
+  "p50": 15.464,
+  "p95": 30.464,
+  "p99": 43.051,
+  "mean": 16.487,
+  "max": 66.688
+ },
+ "throughput_calls_per_s": {
+  "single_sequential": 60.6,
+  "single_batched": 162.6,
+  "multiprocess": 473.3
+ },
+ "pool_startup_s": 12.25,
+ "daily_volume": 100000,
+ "time_for_daily_volume_min": {
+  "single_sequential": 27.48,
+  "single_batched": 10.25,
+  "multiprocess": 3.52
+ },
+ "required_avg_rate_calls_per_s": 1.16,
+ "mean_turns_per_call": 12.6
+}

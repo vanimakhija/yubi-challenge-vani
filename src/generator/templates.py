@@ -10,6 +10,8 @@ substring is the evidence for a label.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 LENDERS = [
     "Suraksha Finserv", "Kuber Credit", "Navodaya Capital", "Sahyog Finance",
     "Udaan Lending", "Pragati Fincorp", "Akshar Money", "Dhanvi Loans",
@@ -417,3 +419,18 @@ T: dict[str, dict[str, list[str]]] = {
 
 # Pairs used to keep filler questions and answers aligned.
 assert all(len(T[lang]["filler_q"]) == len(T[lang]["filler_a"]) for lang in T)
+
+
+@dataclass(frozen=True)
+class TemplateBank:
+    """A complete set of phrasings. The out-of-sample bank (templates_ood.py)
+    reuses the structure with different wording, lenders and agent names."""
+
+    name: str
+    t: dict[str, dict[str, list[str]]]
+    lenders: list[str]
+    agents: list[str]
+    loan_types: dict[str, list[str]]
+
+
+DEFAULT_BANK = TemplateBank("default", T, LENDERS, AGENT_NAMES, LOAN_TYPES)

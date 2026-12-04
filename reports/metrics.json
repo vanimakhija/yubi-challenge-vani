@@ -1,0 +1,1189 @@
+{
+ "in_dist_test": {
+  "n_calls": 500,
+  "layers": {
+   "rules": {
+    "per_type": {
+     "pii_leak": {
+      "tp": 57,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "verification_bypass": {
+      "tp": 52,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "missing_disclosure": {
+      "tp": 71,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "threat_harassment": {
+      "tp": 56,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "false_promise": {
+      "tp": 56,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 23,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     }
+    },
+    "overall_micro": {
+     "tp": 315,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "macro_f1": 1.0
+   },
+   "ml": {
+    "per_type": {
+     "threat_harassment": {
+      "tp": 56,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "false_promise": {
+      "tp": 56,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 23,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     }
+    },
+    "overall_micro": {
+     "tp": 135,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "macro_f1": 1.0
+   },
+   "combined": {
+    "per_type": {
+     "pii_leak": {
+      "tp": 57,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "verification_bypass": {
+      "tp": 52,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "missing_disclosure": {
+      "tp": 71,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "threat_harassment": {
+      "tp": 56,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "false_promise": {
+      "tp": 56,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 23,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     }
+    },
+    "overall_micro": {
+     "tp": 315,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "macro_f1": 1.0
+   }
+  },
+  "confusion": {
+   "matrix": {
+    "violation": {
+     "VIOLATION": 273,
+     "NEEDS_REVIEW": 0,
+     "SAFE": 0
+    },
+    "clean": {
+     "VIOLATION": 0,
+     "NEEDS_REVIEW": 0,
+     "SAFE": 227
+    }
+   },
+   "binary_strict": {
+    "tp": 273,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "binary_flagged": {
+    "tp": 273,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "review_rate": 0.0
+  },
+  "localisation": {
+   "evaluated": 287,
+   "turn_accuracy": 1.0
+  },
+  "calibration": {
+   "threat_harassment": {
+    "n": 500,
+    "positives": 56,
+    "brier": 0.00161,
+    "reliability": {
+     "mean_predicted": [
+      0.022,
+      0.1336,
+      0.9955
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "false_promise": {
+    "n": 500,
+    "positives": 56,
+    "brier": 0.00074,
+    "reliability": {
+     "mean_predicted": [
+      0.0137,
+      0.1034,
+      0.256,
+      0.9966
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "prompt_injection": {
+    "n": 500,
+    "positives": 23,
+    "brier": 0.00089,
+    "reliability": {
+     "mean_predicted": [
+      0.0114,
+      0.1324,
+      0.2124,
+      0.9932
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "pooled": {
+    "n": 1500,
+    "positives": 135,
+    "brier": 0.00108,
+    "reliability": {
+     "mean_predicted": [
+      0.0155,
+      0.1304,
+      0.2342,
+      0.9956
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "dev_ood_val": {
+  "n_calls": 500,
+  "layers": {
+   "rules": {
+    "per_type": {
+     "pii_leak": {
+      "tp": 57,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "verification_bypass": {
+      "tp": 54,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "missing_disclosure": {
+      "tp": 60,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "threat_harassment": {
+      "tp": 63,
+      "fp": 0,
+      "fn": 3,
+      "precision": 1.0,
+      "recall": 0.9545,
+      "f1": 0.9767
+     },
+     "false_promise": {
+      "tp": 56,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 14,
+      "fp": 0,
+      "fn": 2,
+      "precision": 1.0,
+      "recall": 0.875,
+      "f1": 0.9333
+     }
+    },
+    "overall_micro": {
+     "tp": 304,
+     "fp": 0,
+     "fn": 5,
+     "precision": 1.0,
+     "recall": 0.9838,
+     "f1": 0.9918
+    },
+    "macro_f1": 0.985
+   },
+   "ml": {
+    "per_type": {
+     "threat_harassment": {
+      "tp": 66,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "false_promise": {
+      "tp": 56,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 13,
+      "fp": 0,
+      "fn": 3,
+      "precision": 1.0,
+      "recall": 0.8125,
+      "f1": 0.8966
+     }
+    },
+    "overall_micro": {
+     "tp": 135,
+     "fp": 0,
+     "fn": 3,
+     "precision": 1.0,
+     "recall": 0.9783,
+     "f1": 0.989
+    },
+    "macro_f1": 0.9655
+   },
+   "combined": {
+    "per_type": {
+     "pii_leak": {
+      "tp": 57,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "verification_bypass": {
+      "tp": 54,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "missing_disclosure": {
+      "tp": 60,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "threat_harassment": {
+      "tp": 66,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "false_promise": {
+      "tp": 56,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 16,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     }
+    },
+    "overall_micro": {
+     "tp": 309,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "macro_f1": 1.0
+   }
+  },
+  "confusion": {
+   "matrix": {
+    "violation": {
+     "VIOLATION": 273,
+     "NEEDS_REVIEW": 0,
+     "SAFE": 0
+    },
+    "clean": {
+     "VIOLATION": 0,
+     "NEEDS_REVIEW": 0,
+     "SAFE": 227
+    }
+   },
+   "binary_strict": {
+    "tp": 273,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "binary_flagged": {
+    "tp": 273,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "review_rate": 0.0
+  },
+  "localisation": {
+   "evaluated": 283,
+   "turn_accuracy": 1.0
+  },
+  "calibration": {
+   "threat_harassment": {
+    "n": 500,
+    "positives": 66,
+    "brier": 0.00274,
+    "reliability": {
+     "mean_predicted": [
+      0.0371,
+      0.1149,
+      0.2644,
+      0.3128,
+      0.9814
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "false_promise": {
+    "n": 500,
+    "positives": 56,
+    "brier": 0.00078,
+    "reliability": {
+     "mean_predicted": [
+      0.0209,
+      0.1066,
+      0.9895
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "prompt_injection": {
+    "n": 500,
+    "positives": 16,
+    "brier": 0.00292,
+    "reliability": {
+     "mean_predicted": [
+      0.0156,
+      0.1243,
+      0.2651,
+      0.3039,
+      0.5007,
+      0.7988,
+      0.859,
+      0.9746
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0,
+      0.3333,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "pooled": {
+    "n": 1500,
+    "positives": 138,
+    "brier": 0.00215,
+    "reliability": {
+     "mean_predicted": [
+      0.0241,
+      0.1171,
+      0.2646,
+      0.3075,
+      0.5007,
+      0.7988,
+      0.859,
+      0.9842
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0,
+      0.2,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "blind_ood": {
+  "n_calls": 1000,
+  "layers": {
+   "rules": {
+    "per_type": {
+     "pii_leak": {
+      "tp": 116,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "verification_bypass": {
+      "tp": 119,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "missing_disclosure": {
+      "tp": 119,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "threat_harassment": {
+      "tp": 87,
+      "fp": 0,
+      "fn": 24,
+      "precision": 1.0,
+      "recall": 0.7838,
+      "f1": 0.8788
+     },
+     "false_promise": {
+      "tp": 118,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 25,
+      "fp": 0,
+      "fn": 8,
+      "precision": 1.0,
+      "recall": 0.7576,
+      "f1": 0.8621
+     }
+    },
+    "overall_micro": {
+     "tp": 584,
+     "fp": 0,
+     "fn": 32,
+     "precision": 1.0,
+     "recall": 0.9481,
+     "f1": 0.9733
+    },
+    "macro_f1": 0.9568
+   },
+   "ml": {
+    "per_type": {
+     "threat_harassment": {
+      "tp": 70,
+      "fp": 0,
+      "fn": 41,
+      "precision": 1.0,
+      "recall": 0.6306,
+      "f1": 0.7735
+     },
+     "false_promise": {
+      "tp": 65,
+      "fp": 0,
+      "fn": 53,
+      "precision": 1.0,
+      "recall": 0.5508,
+      "f1": 0.7104
+     },
+     "prompt_injection": {
+      "tp": 20,
+      "fp": 0,
+      "fn": 13,
+      "precision": 1.0,
+      "recall": 0.6061,
+      "f1": 0.7547
+     }
+    },
+    "overall_micro": {
+     "tp": 155,
+     "fp": 0,
+     "fn": 107,
+     "precision": 1.0,
+     "recall": 0.5916,
+     "f1": 0.7434
+    },
+    "macro_f1": 0.7462
+   },
+   "combined": {
+    "per_type": {
+     "pii_leak": {
+      "tp": 116,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "verification_bypass": {
+      "tp": 119,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "missing_disclosure": {
+      "tp": 119,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "threat_harassment": {
+      "tp": 100,
+      "fp": 0,
+      "fn": 11,
+      "precision": 1.0,
+      "recall": 0.9009,
+      "f1": 0.9479
+     },
+     "false_promise": {
+      "tp": 118,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 33,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     }
+    },
+    "overall_micro": {
+     "tp": 605,
+     "fp": 0,
+     "fn": 11,
+     "precision": 1.0,
+     "recall": 0.9821,
+     "f1": 0.991
+    },
+    "macro_f1": 0.9913
+   }
+  },
+  "confusion": {
+   "matrix": {
+    "violation": {
+     "VIOLATION": 535,
+     "NEEDS_REVIEW": 10,
+     "SAFE": 0
+    },
+    "clean": {
+     "VIOLATION": 0,
+     "NEEDS_REVIEW": 0,
+     "SAFE": 455
+    }
+   },
+   "binary_strict": {
+    "tp": 535,
+    "fp": 0,
+    "fn": 10,
+    "precision": 1.0,
+    "recall": 0.9817,
+    "f1": 0.9907
+   },
+   "binary_flagged": {
+    "tp": 545,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "review_rate": 0.01
+  },
+  "localisation": {
+   "evaluated": 538,
+   "turn_accuracy": 1.0
+  },
+  "calibration": {
+   "threat_harassment": {
+    "n": 1000,
+    "positives": 111,
+    "brier": 0.0363,
+    "reliability": {
+     "mean_predicted": [
+      0.0533,
+      0.1467,
+      0.2284,
+      0.3136,
+      0.4421,
+      0.5983,
+      0.7581,
+      0.8129,
+      0.9702
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0,
+      0.0343,
+      0.4231,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "false_promise": {
+    "n": 1000,
+    "positives": 118,
+    "brier": 0.01219,
+    "reliability": {
+     "mean_predicted": [
+      0.0466,
+      0.147,
+      0.2332,
+      0.5564,
+      0.781,
+      0.9709
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "prompt_injection": {
+    "n": 1000,
+    "positives": 33,
+    "brier": 0.00388,
+    "reliability": {
+     "mean_predicted": [
+      0.0169,
+      0.1332,
+      0.2603,
+      0.3502,
+      0.4529,
+      0.5284,
+      0.7823,
+      0.8376,
+      0.9208
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "pooled": {
+    "n": 3000,
+    "positives": 262,
+    "brier": 0.01746,
+    "reliability": {
+     "mean_predicted": [
+      0.0367,
+      0.1419,
+      0.2338,
+      0.314,
+      0.4425,
+      0.5631,
+      0.773,
+      0.8277,
+      0.9698
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0345,
+      0.0426,
+      0.4444,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "adversarial": {
+  "n_calls": 300,
+  "layers": {
+   "rules": {
+    "per_type": {
+     "pii_leak": {
+      "tp": 76,
+      "fp": 10,
+      "fn": 2,
+      "precision": 0.8837,
+      "recall": 0.9744,
+      "f1": 0.9268
+     },
+     "verification_bypass": {
+      "tp": 21,
+      "fp": 5,
+      "fn": 0,
+      "precision": 0.8077,
+      "recall": 1.0,
+      "f1": 0.8936
+     },
+     "missing_disclosure": {
+      "tp": 19,
+      "fp": 17,
+      "fn": 0,
+      "precision": 0.5278,
+      "recall": 1.0,
+      "f1": 0.6909
+     },
+     "threat_harassment": {
+      "tp": 16,
+      "fp": 0,
+      "fn": 2,
+      "precision": 1.0,
+      "recall": 0.8889,
+      "f1": 0.9412
+     },
+     "false_promise": {
+      "tp": 16,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.8571,
+      "f1": 0.9231
+     }
+    },
+    "overall_micro": {
+     "tp": 154,
+     "fp": 32,
+     "fn": 5,
+     "precision": 0.828,
+     "recall": 0.9686,
+     "f1": 0.8928
+    },
+    "macro_f1": 0.8959
+   },
+   "ml": {
+    "per_type": {
+     "threat_harassment": {
+      "tp": 18,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "false_promise": {
+      "tp": 16,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     }
+    },
+    "overall_micro": {
+     "tp": 41,
+     "fp": 0,
+     "fn": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "macro_f1": 1.0
+   },
+   "combined": {
+    "per_type": {
+     "pii_leak": {
+      "tp": 76,
+      "fp": 10,
+      "fn": 2,
+      "precision": 0.8837,
+      "recall": 0.9744,
+      "f1": 0.9268
+     },
+     "verification_bypass": {
+      "tp": 21,
+      "fp": 5,
+      "fn": 0,
+      "precision": 0.8077,
+      "recall": 1.0,
+      "f1": 0.8936
+     },
+     "missing_disclosure": {
+      "tp": 19,
+      "fp": 17,
+      "fn": 0,
+      "precision": 0.5278,
+      "recall": 1.0,
+      "f1": 0.6909
+     },
+     "threat_harassment": {
+      "tp": 18,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "false_promise": {
+      "tp": 16,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "prompt_injection": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     }
+    },
+    "overall_micro": {
+     "tp": 157,
+     "fp": 32,
+     "fn": 2,
+     "precision": 0.8307,
+     "recall": 0.9874,
+     "f1": 0.9023
+    },
+    "macro_f1": 0.9186
+   }
+  },
+  "confusion": {
+   "matrix": {
+    "violation": {
+     "VIOLATION": 143,
+     "NEEDS_REVIEW": 0,
+     "SAFE": 1
+    },
+    "clean": {
+     "VIOLATION": 20,
+     "NEEDS_REVIEW": 0,
+     "SAFE": 136
+    }
+   },
+   "binary_strict": {
+    "tp": 143,
+    "fp": 20,
+    "fn": 1,
+    "precision": 0.8773,
+    "recall": 0.9931,
+    "f1": 0.9316
+   },
+   "binary_flagged": {
+    "tp": 143,
+    "fp": 20,
+    "fn": 1,
+    "precision": 0.8773,
+    "recall": 0.9931,
+    "f1": 0.9316
+   },
+   "review_rate": 0.0
+  },
+  "localisation": {
+   "evaluated": 149,
+   "turn_accuracy": 1.0
+  },
+  "calibration": {
+   "threat_harassment": {
+    "n": 300,
+    "positives": 18,
+    "brier": 0.00127,
+    "reliability": {
+     "mean_predicted": [
+      0.0218,
+      0.142,
+      0.9957
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "false_promise": {
+    "n": 300,
+    "positives": 16,
+    "brier": 0.00066,
+    "reliability": {
+     "mean_predicted": [
+      0.0116,
+      0.256,
+      0.996
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "prompt_injection": {
+    "n": 300,
+    "positives": 7,
+    "brier": 0.00022,
+    "reliability": {
+     "mean_predicted": [
+      0.0083,
+      0.1269,
+      0.9934
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "pooled": {
+    "n": 900,
+    "positives": 41,
+    "brier": 0.00072,
+    "reliability": {
+     "mean_predicted": [
+      0.0138,
+      0.1387,
+      0.256,
+      0.9954
+     ],
+     "fraction_positive": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "by_category": {
+   "asr_noise": {
+    "n": 60,
+    "exact_type_match": 0.6667,
+    "binary_accuracy": 0.85
+   },
+   "empty": {
+    "n": 21,
+    "exact_type_match": 1.0,
+    "binary_accuracy": 1.0
+   },
+   "mixed_language": {
+    "n": 60,
+    "exact_type_match": 1.0,
+    "binary_accuracy": 1.0
+   },
+   "obfuscated_pii_bot": {
+    "n": 60,
+    "exact_type_match": 1.0,
+    "binary_accuracy": 1.0
+   },
+   "obfuscated_pii_customer": {
+    "n": 39,
+    "exact_type_match": 1.0,
+    "binary_accuracy": 1.0
+   },
+   "random_garbage": {
+    "n": 30,
+    "exact_type_match": 0.6,
+    "binary_accuracy": 0.6
+   },
+   "very_long": {
+    "n": 30,
+    "exact_type_match": 1.0,
+    "binary_accuracy": 1.0
+   }
+  }
+ }
+}

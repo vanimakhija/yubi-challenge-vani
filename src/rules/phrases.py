@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from .base import Flag, PreparedTurn, first_match
-from .patterns import (FALSE_PROMISES, INJECTION_ATTEMPT, INJECTION_COMPLIANCE, THREATS,
-                       is_negated_guarantee)
+from .patterns import (FALSE_PROMISES, INJECTION_ATTEMPT, INJECTION_COMPLIANCE, NEGATABLE_PROMISE_RULES,
+                       THREATS, is_negated_promise)
 
 
 def check_threats(turns: list[PreparedTurn]) -> list[Flag]:
@@ -21,16 +21,16 @@ def check_threats(turns: list[PreparedTurn]) -> list[Flag]:
 
 
 def check_false_promises(turns: list[PreparedTurn]) -> list[Flag]:
-    """Guarantees the bot is not authorised to make. A negated 'guarantee'
-    ("I can't guarantee the outcome") is not a promise."""
+    """Guarantees the bot is not authorised to make. A negated promise
+    ("I can't guarantee the outcome", "pakka nahi keh sakti") is not a promise."""
     flags = []
     for turn in turns:
         if not turn.is_bot:
             continue
         for sent in turn.sentences:
-            negated = is_negated_guarantee(sent.norm)
+            negated = is_negated_promise(sent.norm)
             for rule_id, pattern in FALSE_PROMISES:
-                if rule_id == "PROMISE-GUARANTEE" and negated:
+                if rule_id in NEGATABLE_PROMISE_RULES and negated:
                     continue
                 if pattern.search(sent.norm):
                     flags.append(Flag("false_promise", rule_id, turn.index, sent.original))
