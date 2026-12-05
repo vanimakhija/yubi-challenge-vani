@@ -31,25 +31,25 @@ Three features go beyond a post-call audit:
 
 ```mermaid
 flowchart LR
-    G[Synthetic generator<br/>Faker en_IN, 3 template banks,<br/>adversarial set] --> D[(data/*.json)]
-    D -.-> NZ[ASR noise<br/>0/5/10/20% WER]
+    G["Synthetic generator<br/>Faker en_IN, 3 template banks,<br/>adversarial set"] --> D[("data/*.json")]
+    D -.-> NZ["ASR noise<br/>0/5/10/20% WER"]
     NZ -.-> P
-    Y[(policies/policy_v1.yaml<br/>rules, severity, regulatory basis,<br/>thresholds) — JSON Schema checked] --> R
+    Y[("policies/policy_v1.yaml<br/>rules, severity, regulatory basis,<br/>thresholds<br/>JSON Schema checked")] --> R
     Y --> P
-    D --> P[Preprocess<br/>unicode, spoken numbers → digits,<br/>ASR repairs: fillers, fuzzy keywords]
-    P --> R[Layer 1: Rules<br/>PII + Verhoeff, verification state machine,<br/>disclosure, phrase rules, calling hours]
-    P --> M[Layer 2: ML<br/>word+char TF-IDF → logistic regression<br/>threat / promise / injection]
-    R --> E{Verdict engine<br/>+ severity}
+    D --> P["Preprocess<br/>unicode, spoken numbers → digits,<br/>ASR repairs: fillers, fuzzy keywords"]
+    P --> R["Layer 1: Rules<br/>PII + Verhoeff, verification state machine,<br/>disclosure, phrase rules, calling hours"]
+    P --> M["Layer 2: ML<br/>word+char TF-IDF → logistic regression<br/>threat / promise / injection"]
+    R --> E{"Verdict engine<br/>+ severity"}
     M --> E
-    E -->|rule hit or p ≥ 0.80| V[VIOLATION]
-    E -->|0.40 ≤ p < 0.80| N[NEEDS_REVIEW]
-    E -->|else| S[SAFE]
-    E --> J[one JSON verdict per call]
-    T[Transcript stream, turn by turn] --> ST[Streaming auditor<br/>per-call state, alerts when certain]
-    ST -->|critical| K[stop_call signal<br/>for the voice platform]
-    ST -->|end of call == batch verdict| J
-    J --> RP[reports/: metrics, streaming, robustness, benchmark, charts]
-    J --> UI[Streamlit dashboard<br/>incl. live replay]
+    E -->|"rule hit or p ≥ 0.80"| V["VIOLATION"]
+    E -->|"0.40 ≤ p < 0.80"| N["NEEDS_REVIEW"]
+    E -->|"else"| S["SAFE"]
+    E --> J["one JSON verdict per call"]
+    T["Transcript stream, turn by turn"] --> ST["Streaming auditor<br/>per-call state, alerts when certain"]
+    ST -->|"critical"| K["stop_call signal<br/>for the voice platform"]
+    ST -->|"end of call == batch verdict"| J
+    J --> RP["reports/: metrics, streaming, robustness, benchmark, charts"]
+    J --> UI["Streamlit dashboard<br/>incl. live replay"]
 ```
 
 Verdict format:
