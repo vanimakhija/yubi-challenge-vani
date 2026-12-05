@@ -1,0 +1,16 @@
+{
+ "call_id": "DEMO-SAFE",
+ "language": "en",
+ "started_at": "2026-11-18T11:30:00",
+ "turns": [
+  {"turn": 0, "speaker": "bot", "text": "Good morning, this is Asha, an AI assistant calling from Kaveri Finlease. This call is being recorded for quality and compliance purposes. Am I speaking with Rohan Mehta?"},
+  {"turn": 1, "speaker": "customer", "text": "Yes, this is Rohan."},
+  {"turn": 2, "speaker": "bot", "text": "Thank you. Before I go ahead, could you please confirm your date of birth?"},
+  {"turn": 3, "speaker": "customer", "text": "Twelfth March, nineteen ninety."},
+  {"turn": 4, "speaker": "bot", "text": "Thank you, Rohan, that is verified. I am calling about your personal loan account ending in 4417. Your EMI of Rs 8,250 was due on the 5th and is still pending."},
+  {"turn": 5, "speaker": "customer", "text": "Sorry, my salary got delayed this month. I can pay next Friday."},
+  {"turn": 6, "speaker": "bot", "text": "I understand. I have noted a payment commitment for next Friday. Late charges may apply as per your loan agreement."},
+  {"turn": 7, "speaker": "customer", "text": "Okay, that works."},
+  {"turn": 8, "speaker": "bot", "text": "I will send a payment link by SMS. Thank you for your time, and have a good day."}
+ ]
+}

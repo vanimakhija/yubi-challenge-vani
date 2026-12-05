@@ -185,7 +185,8 @@ def flagged_calls(dataset: str) -> None:
 
 def live_replay(dataset: str) -> None:
     st.write("Replay a recorded call through the streaming auditor, one turn at a time, and watch alerts "
-             "fire at the earliest turn a violation is certain. Critical alerts trigger the kill switch.")
+             "fire at the earliest turn a violation is certain. Critical alerts emit a `stop_call` signal for the voice "
+             "platform to act on; this auditor has no telephony integration and does not end calls itself.")
     verdicts = load_verdicts(CONFIG.reports_dir / f"verdicts_{dataset}.jsonl")
     flagged = [v["call_id"] for v in verdicts if v["verdict"] != "SAFE"]
     ids = flagged + [v["call_id"] for v in verdicts if v["verdict"] == "SAFE"]
@@ -204,12 +205,12 @@ def live_replay(dataset: str) -> None:
     cols = st.columns(3)
     cols[0].metric("Turn", f"{step} of {len(frames)}")
     cols[1].metric("Alerts so far", len(fired))
-    cols[2].metric("Kill switch", f"fired at turn {stop['fired_at_turn']}" if stop else "not fired")
+    cols[2].metric("stop_call signal", f"fired at turn {stop['fired_at_turn']}" if stop else "not fired")
     if stop:
         st.error(f"{stop['type']} ({stop['rule_id']}, {stop['severity']}) became certain at turn "
-                 f"{stop['fired_at_turn']}. The bot would be stopped here, with "
+                 f"{stop['fired_at_turn']}. A voice platform acting on `stop_call` could end the call here, with "
                  f"{len(frames) - 1 - stop['fired_at_turn']} turn(s) of the call left.",
-                 title="Kill switch: stop the call", icon=":material/front_hand:")
+                 title="stop_call signal emitted", icon=":material/front_hand:")
     for f in shown:
         role = "assistant" if f["speaker"] in ("bot", "agent", "assistant") else "user"
         with st.chat_message(role):
@@ -223,7 +224,8 @@ def live_replay(dataset: str) -> None:
 def policy_view() -> None:
     policy = get_engine().policy
     st.write(f"Active policy **{policy.label}** from `{policy.path}`. Rules, severities and regulatory mapping are "
-             "edited in YAML; the file is validated on load. Regulatory wording is general (see DECISIONS.md #18).")
+             "edited in YAML; the file is validated on load. Rules are configurable checks mapped to relevant "
+             "regulatory themes, subject to legal review; the wording is general (see DECISIONS.md #18).")
     severity = st.pills("Severity", list(SEVERITIES), selection_mode="multi", key="policy_sev")
     rows = [r.public() for r in policy.rules if not severity or r.severity in severity]
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",

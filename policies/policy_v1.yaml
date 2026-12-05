@@ -1,4 +1,4 @@
-# Compliance policy for the voice-agent auditor.
+# Policy checks for the voice-agent auditor.
 #
 # Everything a compliance team should be able to change without touching code lives here:
 # rule IDs, descriptions, severities, regulatory mapping, phrase patterns, thresholds and the
@@ -9,6 +9,8 @@
 # removed, spoken numbers turned into digits ("four four one seven" -> "4417", "Rs. 4,500" ->
 # "rs 4500"). Write them in single quotes; a literal ' inside is written ''.
 #
+# Rules are configurable policy checks mapped to relevant regulatory themes (RBI fair-practice and
+# recovery conduct, DPDP Act), subject to legal review; passing them does not establish compliance.
 # regulatory_basis wording is deliberately general. It names the framework a rule protects, not a
 # specific circular or section number, because those were not verified against primary sources
 # (DECISIONS.md #18). A compliance owner should replace it with exact citations before production.

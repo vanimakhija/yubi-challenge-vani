@@ -22,14 +22,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.streaming")
     parser.add_argument("path", type=Path, help="calls JSON (generator format or a list of calls)")
     parser.add_argument("--call", action="append", default=[], help="call id to replay (repeatable)")
-    parser.add_argument("--limit", type=int, default=3, help="number of calls when --call is not given")
+    parser.add_argument("--limit", type=int, default=3, help="number of calls when --call is not given (0 = all)")
     parser.add_argument("--jsonl", type=Path, default=None, help="also write every alert as JSON lines")
     args = parser.parse_args(argv)
 
     calls = load_calls(args.path)
     if args.call:
         calls = [c for c in calls if c.get("call_id") in set(args.call)]
-    else:
+    elif args.limit > 0:
         calls = calls[:args.limit]
     stream = StreamingAuditor(AuditEngine.from_artifacts())
     all_alerts = []

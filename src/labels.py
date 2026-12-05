@@ -27,6 +27,8 @@ def gold_types(call: dict[str, Any]) -> set[str]:
 
 
 def load_calls(path: Path) -> list[dict[str, Any]]:
-    """Load calls from a generator JSON file ({"calls": [...]}) or a bare list."""
+    """Load calls from a generator JSON file ({"calls": [...]}), a bare list, or one call object."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    return data["calls"] if isinstance(data, dict) else data
+    if isinstance(data, dict):
+        return data["calls"] if "calls" in data else [data]
+    return data

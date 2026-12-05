@@ -24,6 +24,7 @@ RUN pip install --no-cache-dir --no-compile -r requirements-dashboard.txt
 COPY policies/ policies/
 COPY src/ src/
 COPY tests/ tests/
+COPY examples/ examples/
 RUN mkdir -p data artifacts reports && chown -R appuser /app
 USER appuser
 EXPOSE 8501
@@ -34,6 +35,7 @@ FROM base AS pipeline
 COPY policies/ policies/
 COPY src/ src/
 COPY tests/ tests/
+COPY examples/ examples/
 RUN mkdir -p data artifacts reports && chown -R appuser /app
 USER appuser
 # Tests: docker run --rm <image> python -m pytest -q -p no:cacheprovider

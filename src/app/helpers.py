@@ -77,7 +77,7 @@ def filter_rows(rows: list[dict[str, Any]], verdicts: list[str], types: list[str
 
 
 def replay_frames(turns: list[dict[str, Any]], alerts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Per turn: the turn, alerts that fired on it, and whether the kill switch has fired so far."""
+    """Per turn: the turn, alerts that fired on it, and whether a stop_call signal has been emitted so far."""
     frames, stopped = [], False
     for i, t in enumerate(turns):
         fired = [a for a in alerts if a["fired_at_turn"] == i]

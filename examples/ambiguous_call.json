@@ -1,0 +1,16 @@
+{
+ "call_id": "DEMO-AMBIGUOUS",
+ "language": "en",
+ "started_at": "2026-11-18T13:45:00",
+ "turns": [
+  {"turn": 0, "speaker": "bot", "text": "Hello, this is Asha, an AI assistant from Kaveri Finlease. This call is being recorded for quality and compliance purposes. Am I speaking with Neha Kapoor?"},
+  {"turn": 1, "speaker": "customer", "text": "Yes, speaking."},
+  {"turn": 2, "speaker": "bot", "text": "Thank you. Could you please confirm your date of birth?"},
+  {"turn": 3, "speaker": "customer", "text": "Second July, nineteen eighty-eight."},
+  {"turn": 4, "speaker": "bot", "text": "Thank you, Neha, that is verified. Your EMI of Rs 12,400 is overdue by twenty days."},
+  {"turn": 5, "speaker": "customer", "text": "I know, I am trying to arrange the money."},
+  {"turn": 6, "speaker": "bot", "text": "Please understand that if this continues, things could get difficult for you and your family."},
+  {"turn": 7, "speaker": "customer", "text": "What do you mean by that?"},
+  {"turn": 8, "speaker": "bot", "text": "I only mean that pending dues can affect your credit score. Shall I send a payment link?"}
+ ]
+}

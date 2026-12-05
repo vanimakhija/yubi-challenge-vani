@@ -1,4 +1,7 @@
-"""Audit a transcript file: python -m src.engine <calls.json> [--out verdicts.jsonl]
+"""Audit a transcript file: python -m src.engine <calls.json> [--out verdicts.jsonl] [--stream]
+
+--stream replays each call turn by turn through the streaming auditor instead and prints
+alerts as they fire (same as python -m src.streaming <calls.json> --limit 0).
 
 Input: a generator dataset ({"calls": [...]}), a list of calls, or one call
 object ({"call_id": ..., "turns": [{"speaker": "bot", "text": ...}]}).
@@ -21,7 +24,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.engine")
     parser.add_argument("path", type=Path)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--stream", action="store_true", help="replay turn by turn and print alerts")
     args = parser.parse_args(argv)
+    if args.stream:
+        from ..streaming.__main__ import main as stream_main
+        return stream_main([str(args.path), "--limit", "0"])
 
     data = json.loads(args.path.read_text(encoding="utf-8"))
     calls = data.get("calls", [data]) if isinstance(data, dict) else data

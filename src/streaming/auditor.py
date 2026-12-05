@@ -1,7 +1,7 @@
 """Real-time (streaming) audit: one call, one turn at a time.
 
 A CallStream keeps per-call state and, after each turn, returns the alerts that became
-*certain* on that turn, so a supervisor process could stop a misbehaving bot mid-call:
+*certain* on that turn, so a voice platform consuming the alerts could stop a misbehaving bot mid-call:
 
 * PII leak, threats, false promises, YAML phrase rules - certain on the turn they are spoken.
 * Verification bypass - a forward-only state machine (question -> answer -> acknowledgement);
@@ -15,8 +15,8 @@ A CallStream keeps per-call state and, after each turn, returns the alerts that 
   score is a maximum, so it can never fall back below it).
 * Call window (calling hours) - certain before the first word, reported with turn 0.
 
-Each alert carries the rule's severity; critical alerts carry action "stop_call" (the kill
-switch), others "flag".
+Each alert carries the rule's severity; critical alerts carry action "stop_call" (a
+signal for the voice platform to end the call; nothing here disconnects a call), others "flag".
 
 The stateful detectors here are written independently of the batch rules in src/rules (only
 turn-local checks are shared). At the end of the call, `finish()` must produce exactly the batch

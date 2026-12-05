@@ -6,7 +6,7 @@ Time to detection, for each gold violation the stream alerted on:
                      For a missing disclosure the violation's turn is the bot turn that closes the
                      disclosure window (or the labelled turn, if earlier): the moment it exists.
 * call remaining   = share of the call's turns still to come when the alert fired, i.e. how much
-                     of a bad call a kill switch would have prevented.
+                     of a bad call a voice platform acting on stop_call could have cut short.
 
 Replays run in a spawn-based process pool (each worker loads the model once), because streaming
 scores every turn separately and is several times more work than a batch audit. The ASR-noise
